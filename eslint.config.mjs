@@ -5,7 +5,7 @@ import prettier from 'eslint-config-prettier';
 import tseslint from 'typescript-eslint';
 
 /** Files allowed to read process.env directly (composition roots and config loading only). */
-const ENV_ALLOWED = ['apps/*/src/config/**', 'apps/*/src/main.ts', '**/scripts/**', '**/test/**'];
+const ENV_ALLOWED = ['packages/config/src/**', 'apps/*/src/main.ts', '**/scripts/**', '**/test/**'];
 
 /** Layers that must stay pure: no wall-clock or randomness — inject Clock / IdGenerator instead. */
 const PURE_LAYERS = ['packages/kernel/src/**', 'packages/domain/src/**', 'apps/*/src/domain/**'];
@@ -20,6 +20,7 @@ export default tseslint.config(
       '**/.turbo/**',
       '**/.stryker-tmp/**',
       '**/.next/**',
+      'packages/db/src/generated/**',
       '**/next-env.d.ts',
     ],
   },

@@ -31,8 +31,12 @@ jobs:
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm depcruise
+      - run: pnpm lint:migrations
       - run: pnpm typecheck
+      # Database tests start PostgreSQL 17 with Testcontainers (Docker is on the runner).
       - run: pnpm test:coverage
+      - name: Generated database types are up to date
+        run: pnpm codegen:check
       - run: pnpm build
 
   security:
