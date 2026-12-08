@@ -349,7 +349,7 @@ describe('the estimate step', () => {
     });
     const { user } = setup({ api });
     await walkToEstimate(user, null);
-    expect(await screen.findByText(new RegExp(text, 'u'))).toBeInTheDocument();
+    expect(await screen.findByText((content) => content.includes(text))).toBeInTheDocument();
     expect(screen.queryByText(/kW/u)).toBeNull();
   });
 
