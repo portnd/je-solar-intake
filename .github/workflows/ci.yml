@@ -38,6 +38,11 @@ jobs:
       - name: Generated database types are up to date
         run: pnpm codegen:check
       - run: pnpm build
+        env:
+          # Placeholders: the LIFF build refuses to run without them. Real values are build args
+          # of the deployed image only.
+          VITE_LIFF_ID: 1234567890-CiBuildX
+          VITE_API_BASE_URL: https://api.example.test
 
   security:
     name: Secrets and dependencies

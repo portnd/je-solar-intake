@@ -2,6 +2,8 @@
 import js from '@eslint/js';
 import vitest from '@vitest/eslint-plugin';
 import prettier from 'eslint-config-prettier';
+import reactHooks from 'eslint-plugin-react-hooks';
+import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 /** Files allowed to read process.env directly (composition roots and config loading only). */
@@ -65,6 +67,12 @@ export default tseslint.config(
         { allowString: false, allowNumber: false, allowNullableObject: true },
       ],
     },
+  },
+  {
+    // The LIFF app runs in the browser: React's rules of hooks, browser globals.
+    files: ['apps/liff/src/**/*.{ts,tsx}'],
+    ...reactHooks.configs.flat.recommended,
+    languageOptions: { globals: globals.browser },
   },
   {
     // Command-line scripts report to the terminal.
