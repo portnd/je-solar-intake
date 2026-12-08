@@ -10,10 +10,9 @@ current.
 
 ## Open items (TO VERIFY)
 
-| Item                                                            | ADR      | Owner        |
-| --------------------------------------------------------------- | -------- | ------------ |
-| Who holds the repository and the hosting account; where it runs | 0001 §1  | Founder + JE |
-| JE's estimator figures                                          | 0001 §4  | Founder + JE |
-| PEA's terms for the bill-history page                           | 0001 §5  | Founder      |
-| Google Cloud project and a referrer-restricted Maps key         | 0001 §7  | Founder      |
-| Consent text, retention and data processing terms               | 0001 §10 | Founder + JE |
+| Item                                                    | ADR      | Owner        |
+| ------------------------------------------------------- | -------- | ------------ |
+| JE's estimator figures                                  | 0001 §4  | Founder + JE |
+| PEA's terms for the bill-history page                   | 0001 §5  | Founder      |
+| Google Cloud project and a referrer-restricted Maps key | 0001 §7  | Founder      |
+| Consent text, retention and data processing terms       | 0001 §10 | Founder + JE |

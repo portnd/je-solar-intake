@@ -52,12 +52,37 @@ Forces:
 ### 1. A standalone app with its own repository, database and deployment
 
 - **Repository.** This repository holds all of the app: the domain, the API, the LIFF app,
-  migrations and CI. The agency starts it on its own GitHub account. It moves to an account JE
-  controls when JE wants (**TO VERIFY** with JE: who holds the repository and the hosting account).
-- **Database.** A PostgreSQL database of its own. It is never a schema in the Agency OS database.
-- **Deployment.** It runs on its own: its own containers, domain and secrets. It is never deployed
-  without the founder's instruction. Where it runs (JE's own cloud account, or the agency's stage 0
-  server until JE has one) is **TO VERIFY** before the first deploy.
+  migrations and CI. The founder holds it (decided 2026-12-09) and it is public.
+- **Database.** A PostgreSQL instance of its own (its own container and volume). It is never a schema
+  in the Agency OS database or a database on the Agency OS PostgreSQL server.
+- **Hosting (decided 2026-12-09).** The founder holds the hosting too. The app runs on the agency's
+  stage 0 server (Agency OS ADR 0026), next to Agency OS but not inside it:
+  - a separate Docker Compose project (`je-solar-intake`) in its own directory, with its own
+    internal network, volumes, `.env` and images;
+  - only the containers Caddy proxies join the shared Caddy network, under `je-solar-*` aliases
+    (never a bare name such as `postgres`), so they never resolve another project's container;
+  - its own deploy workflow, `production` environment and SSH key. On the server, that key can run
+    only this app's deploy gatekeeper, which checks health and rolls back by itself.
+  - The founder ordered this deploy. It happens once there is something to run (PR 2 onwards).
+- **Agency OS's rules do not bind this app (founder, 2026-12-09).** Agency OS's stage 0 README
+  allows only fictional data on the server until its own hardening checklist is done. That gate is
+  Agency OS's, not this app's, and this app may hold real customer data from its launch. The
+  founder accepted the residual risk of the shared server (other projects on the host, an OS past
+  security support). The app protects its own data instead:
+  - the LINE user id and the CA and PEA numbers are sealed by the application (§3, §5), so a copy
+    of the database or a disk does not reveal them;
+  - its PostgreSQL publishes no port on the host and joins no shared network;
+  - a nightly encrypted dump of its own database is kept on the server's disk, outside the
+    database volume, for 14 days, and a restore is tested before launch;
+  - secrets live only in its own `.env` (mode 600), never in the image or the repository.
+- **No added cost (founder, 2026-12-09).** The app uses only the existing server and accounts: no
+  object storage, managed database or other paid service. So the backup stays on the same server.
+  It covers a bad migration, a bug that damages data or a mistaken change, but not the loss of the
+  droplet itself. The founder accepted that risk. A copy off the server, at no cost, can be added
+  later without changing the app.
+- **Hostnames.** The `je.co.th` zone is on the same DigitalOcean account. `survey.je.co.th` (the LIFF
+  app) and `api.survey.je.co.th` get A records to the droplet at the first deploy, together with
+  their Caddy site blocks, so the names never reach the shared server before Caddy knows them.
 - **Single brand.** The app serves one business, so there is no `tenant_id` or brand column. The
   application connects with its own role, which owns no tables, has no DELETE grant (except for the
   retention job, §10) and cannot change the schema.
@@ -228,7 +253,7 @@ The app goes live for customers after these steps:
 
 - JE's figures are set.
 - The founder approves the consent and retention text.
-- The hosting is decided and the founder orders the deploy.
+- The app's nightly backup runs and a restore has been tested (§1).
 - Rich menu tile A changes from text to the LIFF URL.
 
 ## Alternatives considered
@@ -280,7 +305,6 @@ The app goes live for customers after these steps:
 
 | Item                                                                           | Owner            | When                    |
 | ------------------------------------------------------------------------------ | ---------------- | ----------------------- |
-| Who holds the repository and the hosting account; where it runs                | Founder + JE     | before the first deploy |
 | JE's estimator figures (yield, panel watt, systems and prices, tariff, shares) | Founder + JE     | before go-live          |
 | PEA's terms for the bill-history page; ask PEA for official access             | Founder          | before enabling lookup  |
 | Google Cloud project, billing and a referrer-restricted Maps key               | Founder          | before PR 4 is deployed |
