@@ -1,0 +1,36 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "inputs": [
+        "src/**",
+        "public/**",
+        "build/**",
+        "index.html",
+        "vite.config.ts",
+        "tsconfig.json",
+        "package.json"
+      ],
+      "outputs": ["dist/**"],
+      "env": ["VITE_LIFF_ID", "VITE_API_BASE_URL", "VITE_LIFF_MOCK"]
+    },
+    "typecheck": {
+      "inputs": [
+        "src/**",
+        "build/**",
+        "tsconfig.json",
+        "package.json",
+        "vite.config.ts",
+        "vitest.config.ts"
+      ]
+    },
+    "test": {
+      "inputs": ["src/**", "build/**", "vitest.config.ts", "package.json"]
+    },
+    "test:coverage": {
+      "inputs": ["src/**", "build/**", "vitest.config.ts", "package.json"],
+      "outputs": ["coverage/**"]
+    }
+  }
+}
