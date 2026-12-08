@@ -103,6 +103,7 @@ export function mapError(error: unknown, requestId: string): MappedError {
       return { problem: problemFor(error.code, requestId), logAsError: true };
     }
     const rawField = error.details?.['field'];
+    // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored, one bounded character class: linear time
     const field = typeof rawField === 'string' && FIELD.test(rawField) ? rawField : undefined;
     const reason =
       error.code === 'VALIDATION_FAILED'

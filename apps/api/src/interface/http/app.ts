@@ -115,6 +115,7 @@ export async function buildApp(deps: ApiDependencies): Promise<ApiServer> {
   app.addHook('onRequest', async (request) => {
     if (request.routeOptions.config.auth !== 'customer') return;
     const token = BEARER.exec(request.headers.authorization ?? '')?.[1];
+    // nosemgrep: ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack -- checks presence, not a secret; LINE verifies the token
     if (token === undefined) {
       throw new AppError('UNAUTHENTICATED', 'Missing or malformed bearer token');
     }
