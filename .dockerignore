@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/coverage
+**/reports
+**/.turbo
+**/.stryker-tmp
+.git
+.github
+**/*.log
+**/.env
+**/.env.*
+deploy/.env*

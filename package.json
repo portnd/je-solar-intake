@@ -16,7 +16,7 @@
     "lint": "eslint . --max-warnings=0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "depcruise": "depcruise packages --config .dependency-cruiser.cjs",
+    "depcruise": "depcruise packages apps --config .dependency-cruiser.cjs",
     "verify": "pnpm format:check && pnpm lint && pnpm depcruise && pnpm lint:migrations && pnpm typecheck && pnpm test:coverage && pnpm codegen:check && pnpm build",
     "lint:migrations": "squawk --config=.squawk.toml packages/db/migrations/*.sql",
     "codegen:check": "pnpm --filter @je-solar/db codegen:check",

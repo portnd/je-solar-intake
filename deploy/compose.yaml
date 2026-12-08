@@ -1,0 +1,108 @@
+# JE Solar site-survey app on the stage 0 server (docs/adr/0001 §12, deploy/README.md).
+# Its own Compose project: own database and volume; only the API and the LIFF page join the shared
+# Caddy network, under the je-solar-* aliases. Run from this directory with the .env beside it.
+name: je-solar-intake
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: '10m', max-file: '5' }
+
+services:
+  db:
+    image: postgres:17.12-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: je_solar
+      POSTGRES_USER: je_owner
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    command:
+      - postgres
+      - -c
+      - shared_buffers=64MB
+      - -c
+      - max_connections=40
+      - -c
+      - log_min_duration_statement=500
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    networks: [internal]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U je_owner -d je_solar']
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    mem_limit: 384m
+    shm_size: 128m
+    logging:
+      driver: json-file
+      options: { max-size: '10m', max-file: '5' }
+
+  migrate:
+    image: je-solar-migrate:${IMAGE_TAG:?set by deploy.sh}
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+      target: migrate
+    <<: *hardening
+    restart: 'no'
+    environment:
+      NODE_ENV: production
+      DATABASE_MIGRATOR_URL: postgres://je_owner:${POSTGRES_PASSWORD}@db:5432/je_solar
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [internal]
+    mem_limit: 192m
+
+  api:
+    image: je-solar-api:${IMAGE_TAG}
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+      target: api
+    <<: *hardening
+    tmpfs: [/tmp]
+    environment:
+      NODE_ENV: production
+      LOG_LEVEL: info
+      DATABASE_URL: postgres://je_app_login:${APP_DB_PASSWORD:?set in .env}@db:5432/je_solar
+      LINE_LOGIN_CHANNEL_ID: ${LINE_LOGIN_CHANNEL_ID:?set in .env}
+      CORS_ORIGINS: ${SURVEY_ORIGINS:-https://survey.je.co.th}
+      SEAL_KEYS: ${SEAL_KEYS:?set in .env}
+      HMAC_KEY: ${HMAC_KEY:?set in .env}
+      TRUST_PROXY_HOPS: '1'
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    networks:
+      internal: {}
+      edge: { aliases: [je-solar-api] }
+    mem_limit: 256m
+
+  liff:
+    image: je-solar-liff:${IMAGE_TAG}
+    build:
+      context: ..
+      dockerfile: apps/liff/Dockerfile
+      args:
+        VITE_LIFF_ID: ${LIFF_ID:?set in .env}
+        VITE_API_BASE_URL: ${API_ORIGIN:-https://api.survey.je.co.th}
+    <<: *hardening
+    tmpfs: [/tmp]
+    networks:
+      edge: { aliases: [je-solar-liff] }
+    mem_limit: 64m
+
+volumes:
+  db-data:
+
+networks:
+  internal:
+    internal: true
+  edge:
+    external: true
+    name: sentinel-staging_sentinel_net
