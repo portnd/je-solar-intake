@@ -180,19 +180,21 @@ There is no photo upload. The last step offers to send the bill in the chat: it 
 window, and the customer sends the photo in the OA chat, where engineers already work. Storage,
 scanning and retention for uploads need their own ADR.
 
-### 7. The map: Google Maps JavaScript API with a fixed-centre pin
+### 7. The map: Leaflet and OpenStreetMap with a fixed-centre pin
 
-The pin stays fixed in the centre of a satellite map, and the customer moves the map until the house
-is under it. The app also offers optional browser geolocation and an address search. Coordinates are
-rounded to 6 decimals and must fall inside Thailand's bounding box.
+_Amended 2026-12-09: the founder allows no new paid service, and Google Maps needs a billing
+account. The map is Leaflet over OpenStreetMap tiles (free, with attribution, within OSM's tile
+policy for light use). There is no satellite layer and no address search._
 
-The key is restricted by HTTP referrer to the LIFF origin and to the Maps JavaScript and Places
-APIs. **TO VERIFY** (owner: founder): a Google Cloud project for JE with billing, and the key.
+The pin stays fixed in the centre of the map, and the customer moves the map until the house is
+under it. The app also offers optional browser geolocation and a free-text address note. Coordinates
+are rounded to 6 decimals and must fall inside Thailand's bounding box.
 
 ### 8. The LIFF app: `apps/liff`, its own origin
 
-- **Stack and origin.** Next.js with Tailwind on its own origin. Its CSP allows only LINE's SDK,
-  Google Maps and the API.
+- **Stack and origin.** A Vite + React single-page app on its own origin, served by nginx. It has
+  no inline scripts, so its CSP allows only its own scripts, LINE's endpoints, the OSM tiles and the
+  API (_amended 2026-12-09: Next.js's static export needs inline scripts_).
 - **Data and language.** It holds no secrets, and all text is Thai.
 - **Steps:** consent → house pin → roof type → electricity (PEA lookup or bill amount) → household
   answers → estimate → preferred survey dates (morning or afternoon, at most three, within 60 days)
@@ -200,10 +202,13 @@ APIs. **TO VERIFY** (owner: founder): a Google Cloud project for JE with billing
 
 ### 9. Telling the engineer, and the staff side
 
-- **The chat message.** On submit, `liff.sendMessages` (scope `chat_message.write`) posts a short
+- **The chat message.** On submit, `liff.sendMessages` (scope `chat_message.write`) posts a
   summary from the customer into the OA chat. The summary carries the reference code (such as
   `JE-7K3QX`) and never a CA number. The engineer sees it in LINE OA Manager and can match the chat
   to the survey.
+  - _Amended 2026-12-09:_ until the staff pages ship (§12 step 5), this message is how staff
+    receive a survey. It holds every answer, the survey dates and a map link to the pin. The customer
+    sees the exact text on the confirm screen before sending it.
 - **Staff pages.** JE's staff sign in with LINE Login. Their LINE user ids are on an allowlist in the
   database with a role: `viewer` reads surveys, and `manager` changes status and settings. There is
   no separate identity provider to run.
@@ -240,6 +245,12 @@ It never includes the LINE id, the location, the CA or PEA numbers, answers or n
 it through a data connection, in its own PR.
 
 ### 12. Rollout
+
+_Amended 2026-12-09:_ the founder ordered the customer flow live in rich menu tile A on 2026-12-09.
+It runs without the PEA lookup (§5, off in v1) and without the staff pages (§9). Without JE's
+figures, the estimate step says an engineer will reply instead of showing a price. The consent text,
+retention and processor terms remain **TO VERIFY**. Backups are a nightly encrypted dump kept on the
+same server for 14 days (`deploy/README.md`).
 
 The work ships in small PRs, each with its tests:
 
@@ -307,7 +318,6 @@ The app goes live for customers after these steps:
 | ------------------------------------------------------------------------------ | ---------------- | ----------------------- |
 | JE's estimator figures (yield, panel watt, systems and prices, tariff, shares) | Founder + JE     | before go-live          |
 | PEA's terms for the bill-history page; ask PEA for official access             | Founder          | before enabling lookup  |
-| Google Cloud project, billing and a referrer-restricted Maps key               | Founder          | before PR 4 is deployed |
 | LINE Developers: a LINE Login channel and LIFF app under JE's provider         | Founder + Claude | before PR 3 is deployed |
 | Consent text, 12-month retention for unquoted surveys, data processing terms   | Founder + JE     | before go-live          |
 | Solar API coverage of Lampang (Phase 2: roof outline and panel layout)         | Claude           | Phase 2                 |

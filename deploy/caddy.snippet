@@ -1,0 +1,17 @@
+
+# =============================================================================
+# JE Solar site survey (je-solar-intake: deploy/README.md). Its own Compose project.
+# =============================================================================
+survey.je.co.th {
+	encode zstd gzip
+	reverse_proxy je-solar-liff:8080
+	header {
+		Strict-Transport-Security "max-age=63072000"
+		-Server
+	}
+}
+
+api.survey.je.co.th {
+	reverse_proxy je-solar-api:8080
+	header -Server
+}
