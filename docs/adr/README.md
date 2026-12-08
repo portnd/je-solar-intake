@@ -12,7 +12,7 @@ current.
 
 | Item                                                    | ADR      | Owner        |
 | ------------------------------------------------------- | -------- | ------------ |
-| Stage 0 hardening checklist before real customer data   | 0001 §1  | Founder      |
+| Destination for the off-server backup                   | 0001 §1  | Founder      |
 | DNS for `survey.je.co.th` and `api.survey.je.co.th`     | 0001 §1  | Founder      |
 | JE's estimator figures                                  | 0001 §4  | Founder + JE |
 | PEA's terms for the bill-history page                   | 0001 §5  | Founder      |

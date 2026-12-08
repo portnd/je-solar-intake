@@ -60,16 +60,21 @@ Forces:
   - a separate Docker Compose project (`je-solar-intake`) in its own directory, with its own
     internal network, volumes, `.env` and images;
   - only the containers Caddy proxies join the shared Caddy network, under `je-solar-*` aliases
-    (never a bare name such as `postgres`), as Agency OS's stage 0 README requires;
+    (never a bare name such as `postgres`), so they never resolve another project's container;
   - its own deploy workflow, `production` environment and SSH key. On the server, that key can run
     only this app's deploy gatekeeper, which checks health and rolls back by itself.
   - The founder ordered this deploy. It happens once there is something to run (PR 2 onwards).
-- **Real customer data waits for the server's hardening.** Agency OS's stage 0 README allows only
-  fictional or non-personal data until its checklist is done: DigitalOcean 2FA, SSH keys only,
-  a supported OS, and a nightly encrypted backup copied off the server with a tested restore.
-  This app holds homes, LINE ids and CA numbers. It is deployed and tested on stage 0 with
-  fictional data, and the public launch waits until that checklist is done. This app's own
-  database is included in the off-server backup.
+- **Agency OS's rules do not bind this app (founder, 2026-12-09).** Agency OS's stage 0 README
+  allows only fictional data on the server until its own hardening checklist is done. That gate is
+  Agency OS's, not this app's, and this app may hold real customer data from its launch. The
+  founder accepted the residual risk of the shared server (other projects on the host, an OS past
+  security support). The app protects its own data instead:
+  - the LINE user id and the CA and PEA numbers are sealed by the application (§3, §5), so a copy
+    of the database or a disk does not reveal them;
+  - its PostgreSQL publishes no port on the host and joins no shared network;
+  - a nightly encrypted dump of its own database is copied off the server, and a restore is
+    tested before launch (**TO VERIFY**: the destination);
+  - secrets live only in its own `.env` (mode 600), never in the image or the repository.
 - **Hostnames (TO VERIFY):** whether the founder can add DNS records for `je.co.th`, for
   `survey.je.co.th` (the LIFF app) and `api.survey.je.co.th`. The fallback is hosts under the
   agency's domain.
@@ -243,7 +248,7 @@ The app goes live for customers after these steps:
 
 - JE's figures are set.
 - The founder approves the consent and retention text.
-- The stage 0 hardening checklist is done (§1), so the server may hold real personal data.
+- The app's off-server backup runs and a restore has been tested (§1).
 - Rich menu tile A changes from text to the LIFF URL.
 
 ## Alternatives considered
@@ -293,13 +298,13 @@ The app goes live for customers after these steps:
 
 ### Risks and follow-ups
 
-| Item                                                                              | Owner            | When                     |
-| --------------------------------------------------------------------------------- | ---------------- | ------------------------ |
-| Stage 0 hardening checklist (2FA, SSH keys only, supported OS, off-server backup) | Founder + Claude | before the public launch |
-| DNS for `survey.je.co.th` and `api.survey.je.co.th`                               | Founder          | before the first deploy  |
-| JE's estimator figures (yield, panel watt, systems and prices, tariff, shares)    | Founder + JE     | before go-live           |
-| PEA's terms for the bill-history page; ask PEA for official access                | Founder          | before enabling lookup   |
-| Google Cloud project, billing and a referrer-restricted Maps key                  | Founder          | before PR 4 is deployed  |
-| LINE Developers: a LINE Login channel and LIFF app under JE's provider            | Founder + Claude | before PR 3 is deployed  |
-| Consent text, 12-month retention for unquoted surveys, data processing terms      | Founder + JE     | before go-live           |
-| Solar API coverage of Lampang (Phase 2: roof outline and panel layout)            | Claude           | Phase 2                  |
+| Item                                                                           | Owner            | When                     |
+| ------------------------------------------------------------------------------ | ---------------- | ------------------------ |
+| Destination for the app's nightly encrypted off-server backup                  | Founder          | before the public launch |
+| DNS for `survey.je.co.th` and `api.survey.je.co.th`                            | Founder          | before the first deploy  |
+| JE's estimator figures (yield, panel watt, systems and prices, tariff, shares) | Founder + JE     | before go-live           |
+| PEA's terms for the bill-history page; ask PEA for official access             | Founder          | before enabling lookup   |
+| Google Cloud project, billing and a referrer-restricted Maps key               | Founder          | before PR 4 is deployed  |
+| LINE Developers: a LINE Login channel and LIFF app under JE's provider         | Founder + Claude | before PR 3 is deployed  |
+| Consent text, 12-month retention for unquoted surveys, data processing terms   | Founder + JE     | before go-live           |
+| Solar API coverage of Lampang (Phase 2: roof outline and panel layout)         | Claude           | Phase 2                  |
