@@ -38,7 +38,7 @@ export interface ApiDependencies {
   readonly verifier: IdTokenVerifier;
   readonly survey: SurveyService;
   readonly readiness: ReadinessProbe;
-  readonly corsOrigin: string;
+  readonly corsOrigins: readonly string[];
   readonly trustProxyHops: number;
   readonly rateLimitPerMinute: number;
   readonly surveyLimits?: SurveyRouteLimits;
@@ -87,7 +87,7 @@ export async function buildApp(deps: ApiDependencies): Promise<ApiServer> {
   });
 
   await app.register(cors, {
-    origin: deps.corsOrigin,
+    origin: [...deps.corsOrigins],
     methods: ['GET', 'POST'],
     allowedHeaders: ['authorization', 'content-type', 'x-request-id'],
     exposedHeaders: ['retry-after', 'x-request-id'],

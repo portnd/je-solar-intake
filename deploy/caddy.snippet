@@ -1,8 +1,10 @@
 
 # =============================================================================
 # JE Solar site survey (je-solar-intake: deploy/README.md). Its own Compose project.
+# jesurvey.how.co.th is the interim host until je.co.th's DNS (at JE's host) has the records;
+# Caddy gets each certificate on its own, so the je.co.th names start working once DNS exists.
 # =============================================================================
-survey.je.co.th {
+survey.je.co.th, jesurvey.how.co.th {
 	encode zstd gzip
 	reverse_proxy je-solar-liff:8080
 	header {
@@ -11,7 +13,7 @@ survey.je.co.th {
 	}
 }
 
-api.survey.je.co.th {
+api.survey.je.co.th, api.jesurvey.how.co.th {
 	reverse_proxy je-solar-api:8080
 	header -Server
 }

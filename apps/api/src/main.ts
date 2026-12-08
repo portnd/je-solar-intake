@@ -66,7 +66,7 @@ async function main(): Promise<void> {
     }),
     survey,
     readiness: { isReady: () => isDatabaseReachable(db) },
-    corsOrigin: c.CORS_ORIGIN.origin,
+    corsOrigins: c.CORS_ORIGINS.map((origin) => origin.origin),
     trustProxyHops: c.TRUST_PROXY_HOPS,
     rateLimitPerMinute: c.RATE_LIMIT_PER_MINUTE,
   });

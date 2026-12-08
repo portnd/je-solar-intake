@@ -17,7 +17,15 @@ describe('apiConfigSchema', () => {
     if (!config.ok) throw config.error;
     const c = config.value;
     expect(c.PORT).toBe(8080);
-    expect(c.CORS_ORIGIN.origin).toBe('https://survey.je.co.th');
+    expect(c.CORS_ORIGINS.map((o) => o.origin)).toEqual(['https://survey.je.co.th']);
+    const both = loadConfig(apiConfigSchema, {
+      ...BASE,
+      CORS_ORIGINS: 'https://survey.je.co.th, https://jesurvey.how.co.th',
+    });
+    expect(both.ok && both.value.CORS_ORIGINS.map((o) => o.host)).toEqual([
+      'survey.je.co.th',
+      'jesurvey.how.co.th',
+    ]);
     expect(c.LINE_VERIFY_URL.href).toBe('https://api.line.me/oauth2/v2.1/verify');
     expect(c.TRUST_PROXY_HOPS).toBe(1);
     expect(c.DAILY_INTAKE_LIMIT).toBe(5);
@@ -45,7 +53,14 @@ describe('apiConfigSchema', () => {
     ['a non-base64 HMAC key', { HMAC_KEY: '***' }, 'HMAC_KEY'],
     ['a non-numeric channel', { LINE_LOGIN_CHANNEL_ID: 'abc' }, 'LINE_LOGIN_CHANNEL_ID'],
     ['an http verify URL', { LINE_VERIFY_URL: 'http://api.line.me/verify' }, 'LINE_VERIFY_URL'],
-    ['an http CORS origin in production', { CORS_ORIGIN: 'http://survey.je.co.th' }, 'CORS_ORIGIN'],
+    [
+      'an http CORS origin in production',
+      { CORS_ORIGINS: 'https://a.example,http://survey.je.co.th' },
+      'CORS_ORIGINS',
+    ],
+    ['a CORS origin with a path', { CORS_ORIGINS: 'https://survey.je.co.th/app' }, 'CORS_ORIGINS'],
+    ['a CORS entry that is not a URL', { CORS_ORIGINS: 'survey' }, 'CORS_ORIGINS'],
+    ['an ftp CORS origin', { CORS_ORIGINS: 'ftp://survey.je.co.th' }, 'CORS_ORIGINS'],
     ['a lower-case prefix', { REFERENCE_PREFIX: 'je' }, 'REFERENCE_PREFIX'],
   ])('refuses %s, naming the variable but not the value', (_name, override, path) => {
     const config = loadConfig(apiConfigSchema, { ...BASE, ...override });
@@ -59,7 +74,7 @@ describe('apiConfigSchema', () => {
     const config = loadConfig(apiConfigSchema, {
       ...BASE,
       NODE_ENV: 'development',
-      CORS_ORIGIN: 'http://localhost:5173',
+      CORS_ORIGINS: 'http://localhost:5173',
     });
     expect(config.ok).toBe(true);
   });

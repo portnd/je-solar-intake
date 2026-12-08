@@ -72,7 +72,7 @@ services:
       LOG_LEVEL: info
       DATABASE_URL: postgres://je_app_login:${APP_DB_PASSWORD:?set in .env}@db:5432/je_solar
       LINE_LOGIN_CHANNEL_ID: ${LINE_LOGIN_CHANNEL_ID:?set in .env}
-      CORS_ORIGIN: https://survey.je.co.th
+      CORS_ORIGINS: ${SURVEY_ORIGINS:-https://survey.je.co.th}
       SEAL_KEYS: ${SEAL_KEYS:?set in .env}
       HMAC_KEY: ${HMAC_KEY:?set in .env}
       TRUST_PROXY_HOPS: '1'
@@ -90,7 +90,7 @@ services:
       dockerfile: apps/liff/Dockerfile
       args:
         VITE_LIFF_ID: ${LIFF_ID:?set in .env}
-        VITE_API_BASE_URL: https://api.survey.je.co.th
+        VITE_API_BASE_URL: ${API_ORIGIN:-https://api.survey.je.co.th}
     <<: *hardening
     tmpfs: [/tmp]
     networks:

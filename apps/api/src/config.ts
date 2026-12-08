@@ -71,7 +71,26 @@ export const apiConfigSchema = z
     /** The LINE Login channel the LIFF app belongs to: the ID token's `aud`. */
     LINE_LOGIN_CHANNEL_ID: z.string().regex(/^\d{6,20}$/u, 'must be the numeric channel id'),
     LINE_VERIFY_URL: url(['https:']).default(new URL('https://api.line.me/oauth2/v2.1/verify')),
-    CORS_ORIGIN: url(['https:', 'http:']).default(new URL('https://survey.je.co.th')),
+    /** The LIFF page's origins, comma-separated (the final host and, while DNS moves, an interim one). */
+    CORS_ORIGINS: z
+      .string()
+      .default('https://survey.je.co.th')
+      .transform((value, context) => {
+        const origins: URL[] = [];
+        for (const item of value.split(',')) {
+          const parsed = URL.canParse(item.trim()) ? new URL(item.trim()) : null;
+          if (
+            parsed === null ||
+            !['https:', 'http:'].includes(parsed.protocol) ||
+            parsed.origin !== item.trim()
+          ) {
+            context.addIssue({ code: 'custom', message: 'each entry must be a bare origin' });
+            return z.NEVER;
+          }
+          origins.push(parsed);
+        }
+        return origins;
+      }),
     SEAL_KEYS: sealKeys,
     HMAC_KEY: hmacKey,
     REFERENCE_PREFIX: z
@@ -89,9 +108,11 @@ export const apiConfigSchema = z
     DAILY_INTAKE_LIMIT: positiveInteger.default(5),
   })
   .refine(
-    (config) => config.NODE_ENV !== 'production' || config.CORS_ORIGIN.protocol === 'https:',
+    (config) =>
+      config.NODE_ENV !== 'production' ||
+      config.CORS_ORIGINS.every((origin) => origin.protocol === 'https:'),
     {
-      path: ['CORS_ORIGIN'],
+      path: ['CORS_ORIGINS'],
       error: 'must be https in production',
     },
   );

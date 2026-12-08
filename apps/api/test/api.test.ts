@@ -70,6 +70,12 @@ describe('survey API', () => {
       });
       expect(allowed.statusCode).toBe(204);
       expect(allowed.headers['access-control-allow-origin']).toBe(ORIGIN);
+      const interim = await api.app.inject({
+        method: 'GET',
+        url: '/v1/survey/config',
+        headers: { origin: 'https://jesurvey.how.co.th' },
+      });
+      expect(interim.headers['access-control-allow-origin']).toBe('https://jesurvey.how.co.th');
       const other = await api.app.inject({
         method: 'GET',
         url: '/v1/survey/config',

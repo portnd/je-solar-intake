@@ -159,7 +159,7 @@ export async function testApi(
     verifier: fakeVerifier,
     survey,
     readiness: options.readiness ?? { isReady: () => Promise.resolve(true) },
-    corsOrigin: 'https://survey.je.co.th',
+    corsOrigins: ['https://survey.je.co.th', 'https://jesurvey.how.co.th'],
     trustProxyHops: 1,
     rateLimitPerMinute: options.rateLimitPerMinute ?? 1_000,
     surveyLimits: options.surveyLimits ?? { estimatePerMinute: 1_000, intakePerMinute: 1_000 },
