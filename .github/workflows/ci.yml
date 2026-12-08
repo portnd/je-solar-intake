@@ -80,8 +80,8 @@ jobs:
         with:
           languages: javascript-typescript
           queries: security-and-quality
-      # Code scanning is not enabled for a private repository on a user account, so results
-      # cannot be uploaded. Analyse locally instead and fail on any finding.
+      # Analyse in the job and fail on any finding, so the gate does not depend on the code
+      # scanning settings of whichever account holds the repository.
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           upload: never
