@@ -30,5 +30,5 @@ pnpm test:mutation   # Stryker on the pure packages (nightly in CI)
 
 ## Status
 
-Phase 1 in progress. Nothing is deployed. See ADR 0001 §12 for the rollout and the open items
+Phase 1 in progress. Nothing is deployed yet; it will run on the agency's stage 0 server as its own Compose project (ADR 0001 §1). See ADR 0001 §12 for the rollout and the open items
 marked **TO VERIFY**.

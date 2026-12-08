@@ -52,12 +52,27 @@ Forces:
 ### 1. A standalone app with its own repository, database and deployment
 
 - **Repository.** This repository holds all of the app: the domain, the API, the LIFF app,
-  migrations and CI. The agency starts it on its own GitHub account. It moves to an account JE
-  controls when JE wants (**TO VERIFY** with JE: who holds the repository and the hosting account).
-- **Database.** A PostgreSQL database of its own. It is never a schema in the Agency OS database.
-- **Deployment.** It runs on its own: its own containers, domain and secrets. It is never deployed
-  without the founder's instruction. Where it runs (JE's own cloud account, or the agency's stage 0
-  server until JE has one) is **TO VERIFY** before the first deploy.
+  migrations and CI. The founder holds it (decided 2026-12-09) and it is public.
+- **Database.** A PostgreSQL instance of its own (its own container and volume). It is never a schema
+  in the Agency OS database or a database on the Agency OS PostgreSQL server.
+- **Hosting (decided 2026-12-09).** The founder holds the hosting too. The app runs on the agency's
+  stage 0 server (Agency OS ADR 0026), next to Agency OS but not inside it:
+  - a separate Docker Compose project (`je-solar-intake`) in its own directory, with its own
+    internal network, volumes, `.env` and images;
+  - only the containers Caddy proxies join the shared Caddy network, under `je-solar-*` aliases
+    (never a bare name such as `postgres`), as Agency OS's stage 0 README requires;
+  - its own deploy workflow, `production` environment and SSH key. On the server, that key can run
+    only this app's deploy gatekeeper, which checks health and rolls back by itself.
+  - The founder ordered this deploy. It happens once there is something to run (PR 2 onwards).
+- **Real customer data waits for the server's hardening.** Agency OS's stage 0 README allows only
+  fictional or non-personal data until its checklist is done: DigitalOcean 2FA, SSH keys only,
+  a supported OS, and a nightly encrypted backup copied off the server with a tested restore.
+  This app holds homes, LINE ids and CA numbers. It is deployed and tested on stage 0 with
+  fictional data, and the public launch waits until that checklist is done. This app's own
+  database is included in the off-server backup.
+- **Hostnames (TO VERIFY):** whether the founder can add DNS records for `je.co.th`, for
+  `survey.je.co.th` (the LIFF app) and `api.survey.je.co.th`. The fallback is hosts under the
+  agency's domain.
 - **Single brand.** The app serves one business, so there is no `tenant_id` or brand column. The
   application connects with its own role, which owns no tables, has no DELETE grant (except for the
   retention job, §10) and cannot change the schema.
@@ -228,7 +243,7 @@ The app goes live for customers after these steps:
 
 - JE's figures are set.
 - The founder approves the consent and retention text.
-- The hosting is decided and the founder orders the deploy.
+- The stage 0 hardening checklist is done (§1), so the server may hold real personal data.
 - Rich menu tile A changes from text to the LIFF URL.
 
 ## Alternatives considered
@@ -278,12 +293,13 @@ The app goes live for customers after these steps:
 
 ### Risks and follow-ups
 
-| Item                                                                           | Owner            | When                    |
-| ------------------------------------------------------------------------------ | ---------------- | ----------------------- |
-| Who holds the repository and the hosting account; where it runs                | Founder + JE     | before the first deploy |
-| JE's estimator figures (yield, panel watt, systems and prices, tariff, shares) | Founder + JE     | before go-live          |
-| PEA's terms for the bill-history page; ask PEA for official access             | Founder          | before enabling lookup  |
-| Google Cloud project, billing and a referrer-restricted Maps key               | Founder          | before PR 4 is deployed |
-| LINE Developers: a LINE Login channel and LIFF app under JE's provider         | Founder + Claude | before PR 3 is deployed |
-| Consent text, 12-month retention for unquoted surveys, data processing terms   | Founder + JE     | before go-live          |
-| Solar API coverage of Lampang (Phase 2: roof outline and panel layout)         | Claude           | Phase 2                 |
+| Item                                                                              | Owner            | When                     |
+| --------------------------------------------------------------------------------- | ---------------- | ------------------------ |
+| Stage 0 hardening checklist (2FA, SSH keys only, supported OS, off-server backup) | Founder + Claude | before the public launch |
+| DNS for `survey.je.co.th` and `api.survey.je.co.th`                               | Founder          | before the first deploy  |
+| JE's estimator figures (yield, panel watt, systems and prices, tariff, shares)    | Founder + JE     | before go-live           |
+| PEA's terms for the bill-history page; ask PEA for official access                | Founder          | before enabling lookup   |
+| Google Cloud project, billing and a referrer-restricted Maps key                  | Founder          | before PR 4 is deployed  |
+| LINE Developers: a LINE Login channel and LIFF app under JE's provider            | Founder + Claude | before PR 3 is deployed  |
+| Consent text, 12-month retention for unquoted surveys, data processing terms      | Founder + JE     | before go-live           |
+| Solar API coverage of Lampang (Phase 2: roof outline and panel layout)            | Claude           | Phase 2                  |
