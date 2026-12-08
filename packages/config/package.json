@@ -1,0 +1,27 @@
+{
+  "name": "@je-solar/config",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Typed, validated configuration loaded once at startup; secrets wrapped so they never print.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "@je-solar/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@je-solar/kernel": "workspace:*",
+    "zod": "4.6.7"
+  }
+}

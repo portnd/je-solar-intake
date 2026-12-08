@@ -17,7 +17,10 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "depcruise": "depcruise packages --config .dependency-cruiser.cjs",
-    "verify": "pnpm format:check && pnpm lint && pnpm depcruise && pnpm typecheck && pnpm test:coverage && pnpm build"
+    "verify": "pnpm format:check && pnpm lint && pnpm depcruise && pnpm lint:migrations && pnpm typecheck && pnpm test:coverage && pnpm codegen:check && pnpm build",
+    "lint:migrations": "squawk --config=.squawk.toml packages/db/migrations/*.sql",
+    "codegen:check": "pnpm --filter @je-solar/db codegen:check",
+    "db:codegen": "pnpm --filter @je-solar/db codegen"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
@@ -31,6 +34,7 @@
     "eslint-config-prettier": "10.1.9",
     "fast-check": "4.11.0",
     "prettier": "3.10.1",
+    "squawk-cli": "2.74.0",
     "turbo": "2.11.13",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",

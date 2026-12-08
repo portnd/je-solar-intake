@@ -1,0 +1,26 @@
+{
+  "name": "@je-solar/observability",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Structured JSON logging with PII and secret redaction and request correlation.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "@je-solar/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "pino": "10.4.0"
+  }
+}

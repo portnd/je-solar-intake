@@ -16,10 +16,19 @@ strictPeerDependencies: true
 
 # Dependency lifecycle scripts are denied unless reviewed and allowed here.
 allowBuilds:
-  # esbuild (via vite): postinstall validates the platform binary; reviewed and allowed.
+  # esbuild (via vite and tsx): postinstall validates the platform binary; reviewed and allowed.
   esbuild: true
+  # protobufjs: its postinstall only prints CLI-dependency hints; not needed at runtime.
+  protobufjs: false
+  # cpu-features / ssh2: optional native accelerators pulled in by testcontainers'
+  # docker-modem (SSH transport only); the pure-JS fallback is sufficient.
+  cpu-features: false
+  ssh2: false
 
 overrides:
+  # GHSA-3g3m-2fjr-6pw4 (glob) + GHSA-g3hv-75wg-m249 (minimatch): archiver-utils, pulled in by
+  # testcontainers (tests only), pins glob ^10; 14.0.6 keeps the `sync` API it calls.
+  archiver-utils>glob: 14.0.6
   # GHSA-ghv9-86vm-4v8m (dev only, via ESLint and Stryker's execa).
   cross-spawn: 7.1.2
   # GHSA-g3hv-75wg-m249: Stryker pins minimatch ~10.2.4; 11.0.10 keeps the API Stryker uses.

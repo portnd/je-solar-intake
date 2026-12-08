@@ -59,7 +59,8 @@ module.exports = {
         path: '^(apps|packages)/([^/]+)/src/',
         pathNot: [
           '^$1/$2/',
-          '^packages/[^/]+/src/index\\.ts$',
+          // Public entry points: the package index and its `./testing` test-support subpath.
+          '^packages/[^/]+/src/(testing/)?index\\.ts$',
           // The domain's dependency-free contract: closed lists, limits, the estimator.
           '^packages/domain/src/contract\\.ts$',
         ],
@@ -69,7 +70,11 @@ module.exports = {
       name: 'not-to-dev-dep',
       severity: 'error',
       comment: 'Production code must not import devDependencies.',
-      from: { path: '^(apps|packages)/[^/]+/src/', pathNot: ['\\.test\\.tsx?$'] },
+      // src/testing/ holds test-support entry points (exported as `<pkg>/testing`).
+      from: {
+        path: '^(apps|packages)/[^/]+/src/',
+        pathNot: ['\\.test\\.tsx?$', '^(apps|packages)/[^/]+/src/testing/'],
+      },
       to: { dependencyTypes: ['npm-dev'], dependencyTypesNot: ['type-only'] },
     },
     {
