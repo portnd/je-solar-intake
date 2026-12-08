@@ -4,6 +4,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")"
+# Compose needs the image tag to read the file; the running commit's is the right one.
+export IMAGE_TAG="${IMAGE_TAG:-$(git rev-parse --short=12 HEAD)}"
 set -a; . ./.env; set +a
 dir="${BACKUP_DIR:-$HOME/je-solar-backups}"
 mkdir -p "$dir"
