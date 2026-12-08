@@ -12,8 +12,6 @@ current.
 
 | Item                                                    | ADR      | Owner        |
 | ------------------------------------------------------- | -------- | ------------ |
-| Destination for the off-server backup                   | 0001 §1  | Founder      |
-| DNS for `survey.je.co.th` and `api.survey.je.co.th`     | 0001 §1  | Founder      |
 | JE's estimator figures                                  | 0001 §4  | Founder + JE |
 | PEA's terms for the bill-history page                   | 0001 §5  | Founder      |
 | Google Cloud project and a referrer-restricted Maps key | 0001 §7  | Founder      |

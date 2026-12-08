@@ -72,12 +72,17 @@ Forces:
   - the LINE user id and the CA and PEA numbers are sealed by the application (§3, §5), so a copy
     of the database or a disk does not reveal them;
   - its PostgreSQL publishes no port on the host and joins no shared network;
-  - a nightly encrypted dump of its own database is copied off the server, and a restore is
-    tested before launch (**TO VERIFY**: the destination);
+  - a nightly encrypted dump of its own database is kept on the server's disk, outside the
+    database volume, for 14 days, and a restore is tested before launch;
   - secrets live only in its own `.env` (mode 600), never in the image or the repository.
-- **Hostnames (TO VERIFY):** whether the founder can add DNS records for `je.co.th`, for
-  `survey.je.co.th` (the LIFF app) and `api.survey.je.co.th`. The fallback is hosts under the
-  agency's domain.
+- **No added cost (founder, 2026-12-09).** The app uses only the existing server and accounts: no
+  object storage, managed database or other paid service. So the backup stays on the same server.
+  It covers a bad migration, a bug that damages data or a mistaken change, but not the loss of the
+  droplet itself. The founder accepted that risk. A copy off the server, at no cost, can be added
+  later without changing the app.
+- **Hostnames.** The `je.co.th` zone is on the same DigitalOcean account. `survey.je.co.th` (the LIFF
+  app) and `api.survey.je.co.th` get A records to the droplet at the first deploy, together with
+  their Caddy site blocks, so the names never reach the shared server before Caddy knows them.
 - **Single brand.** The app serves one business, so there is no `tenant_id` or brand column. The
   application connects with its own role, which owns no tables, has no DELETE grant (except for the
   retention job, §10) and cannot change the schema.
@@ -248,7 +253,7 @@ The app goes live for customers after these steps:
 
 - JE's figures are set.
 - The founder approves the consent and retention text.
-- The app's off-server backup runs and a restore has been tested (§1).
+- The app's nightly backup runs and a restore has been tested (§1).
 - Rich menu tile A changes from text to the LIFF URL.
 
 ## Alternatives considered
@@ -298,13 +303,11 @@ The app goes live for customers after these steps:
 
 ### Risks and follow-ups
 
-| Item                                                                           | Owner            | When                     |
-| ------------------------------------------------------------------------------ | ---------------- | ------------------------ |
-| Destination for the app's nightly encrypted off-server backup                  | Founder          | before the public launch |
-| DNS for `survey.je.co.th` and `api.survey.je.co.th`                            | Founder          | before the first deploy  |
-| JE's estimator figures (yield, panel watt, systems and prices, tariff, shares) | Founder + JE     | before go-live           |
-| PEA's terms for the bill-history page; ask PEA for official access             | Founder          | before enabling lookup   |
-| Google Cloud project, billing and a referrer-restricted Maps key               | Founder          | before PR 4 is deployed  |
-| LINE Developers: a LINE Login channel and LIFF app under JE's provider         | Founder + Claude | before PR 3 is deployed  |
-| Consent text, 12-month retention for unquoted surveys, data processing terms   | Founder + JE     | before go-live           |
-| Solar API coverage of Lampang (Phase 2: roof outline and panel layout)         | Claude           | Phase 2                  |
+| Item                                                                           | Owner            | When                    |
+| ------------------------------------------------------------------------------ | ---------------- | ----------------------- |
+| JE's estimator figures (yield, panel watt, systems and prices, tariff, shares) | Founder + JE     | before go-live          |
+| PEA's terms for the bill-history page; ask PEA for official access             | Founder          | before enabling lookup  |
+| Google Cloud project, billing and a referrer-restricted Maps key               | Founder          | before PR 4 is deployed |
+| LINE Developers: a LINE Login channel and LIFF app under JE's provider         | Founder + Claude | before PR 3 is deployed |
+| Consent text, 12-month retention for unquoted surveys, data processing terms   | Founder + JE     | before go-live          |
+| Solar API coverage of Lampang (Phase 2: roof outline and panel layout)         | Claude           | Phase 2                 |
