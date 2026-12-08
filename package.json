@@ -1,0 +1,39 @@
+{
+  "name": "je-solar-intake",
+  "private": true,
+  "description": "JE Solar site-survey app: a LIFF app in JE Solar's LINE OA that collects a site survey and shows a preliminary estimate from JE's own figures.",
+  "type": "module",
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=24.11.0 <25"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:coverage": "turbo run test:coverage",
+    "test:mutation": "turbo run test:mutation --concurrency=1",
+    "lint": "eslint . --max-warnings=0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "depcruise": "depcruise packages --config .dependency-cruiser.cjs",
+    "verify": "pnpm format:check && pnpm lint && pnpm depcruise && pnpm typecheck && pnpm test:coverage && pnpm build"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
+    "@types/node": "24.19.4",
+    "@vitest/coverage-v8": "5.1.2",
+    "@vitest/eslint-plugin": "1.6.28",
+    "dependency-cruiser": "18.9.0",
+    "eslint": "10.16.0",
+    "eslint-config-prettier": "10.1.9",
+    "fast-check": "4.11.0",
+    "prettier": "3.10.1",
+    "turbo": "2.11.13",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2"
+  }
+}

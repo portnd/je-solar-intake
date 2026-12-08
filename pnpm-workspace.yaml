@@ -1,0 +1,28 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Supply-chain hardening (same policy as Agency OS, docs/adr/0001 §6):
+# - never install a version published less than 3 days ago;
+# - refuse a version whose publish trust is weaker than an earlier version of the same package;
+# - transitive dependencies may only come from the registry, never from git or tarball URLs.
+minimumReleaseAge: 4320
+trustPolicy: no-downgrade
+blockExoticSubdeps: true
+
+saveExact: true
+engineStrict: true
+strictPeerDependencies: true
+
+# Dependency lifecycle scripts are denied unless reviewed and allowed here.
+allowBuilds:
+  # esbuild (via vite): postinstall validates the platform binary; reviewed and allowed.
+  esbuild: true
+
+overrides:
+  # GHSA-ghv9-86vm-4v8m (dev only, via ESLint and Stryker's execa).
+  cross-spawn: 7.1.2
+  # GHSA-g3hv-75wg-m249: Stryker pins minimatch ~10.2.4; 11.0.10 keeps the API Stryker uses.
+  '@stryker-mutator/core>minimatch': 11.0.10
+  # GHSA-4mjr-xmp4-gh2g and related: typed-rest-client (Stryker's unused dashboard reporter).
+  typed-rest-client>qs: 6.16.2

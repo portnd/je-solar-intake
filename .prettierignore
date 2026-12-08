@@ -1,0 +1,9 @@
+node_modules
+dist
+coverage
+**/reports/mutation
+.turbo
+pnpm-lock.yaml
+*.tsbuildinfo
+.next
+next-env.d.ts

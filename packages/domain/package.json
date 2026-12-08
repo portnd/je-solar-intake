@@ -1,0 +1,32 @@
+{
+  "name": "@je-solar/domain",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The survey domain (docs/adr/0001): the estimator, intake validation, reference codes, the status lifecycle and PEA usage rules. Pure: no I/O, clock or randomness.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "@je-solar/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./contract": {
+      "@je-solar/source": "./src/contract.ts",
+      "types": "./dist/contract.d.ts",
+      "default": "./dist/contract.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:mutation": "stryker run"
+  },
+  "dependencies": {
+    "@je-solar/kernel": "workspace:*"
+  }
+}
