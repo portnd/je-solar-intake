@@ -20,6 +20,7 @@ export function parseReferencePrefix(value: string): Result<string, AppError> {
 
 /** Formats a code from random bytes (each byte's low five bits pick a character). */
 export function formatReferenceCode(prefix: string, randomBytes: Uint8Array): string {
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored pattern without nested quantifiers: linear time
   if (!PREFIX.test(prefix) || randomBytes.length !== REFERENCE_RANDOM_BYTES) {
     throw new Error('formatReferenceCode needs a valid prefix and five random bytes');
   }
