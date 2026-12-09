@@ -43,6 +43,10 @@ describe('loadMigrations', () => {
 
   it('loads the shipped migrations in order', async () => {
     const result = await loadMigrations(CORE_MIGRATIONS_DIRECTORY);
-    expect(result.ok && result.value.map((m) => m.name)).toEqual(['survey_foundation']);
+    expect(result.ok && result.value.map((m) => m.name)).toEqual([
+      'survey_foundation',
+      'usage_kind_bill_photo',
+      'validate_usage_kind',
+    ]);
   });
 });

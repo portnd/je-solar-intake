@@ -268,6 +268,13 @@ describe('intake constraints', () => {
       await failure(() => insertIntake({ usage_kind: 'unsure', bill_amount_satang: 100_000 })),
     ).toBe(CHECK);
     expect(
+      await failure(() => insertIntake({ usage_kind: 'bill_photo', bill_amount_satang: 100_000 })),
+    ).toBe(CHECK);
+    expect(
+      await failure(() => insertIntake({ usage_kind: 'photo', bill_amount_satang: null })),
+    ).toBe(CHECK);
+    await insertIntake({ usage_kind: 'bill_photo', bill_amount_satang: null });
+    expect(
       await failure(() => insertIntake({ usage_kind: 'pea_lookup', bill_amount_satang: null })),
     ).toBe(CHECK);
     const lookupId = await insertLookup();

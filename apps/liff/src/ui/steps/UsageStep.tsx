@@ -2,16 +2,32 @@ import { DAYTIME_USE } from '@je-solar/domain/contract';
 import { useId, type ReactNode } from 'react';
 import type { UsageChoice } from '../../domain/draft.ts';
 import { DAYTIME_USE_LABELS } from '../../domain/labels.ts';
+import {
+  BILL_SLIDER,
+  billFromSlider,
+  billSliderPosition,
+  parseBillBaht,
+} from '../../domain/money.ts';
 import { ChoiceGroup, FieldError, StepActions, type Choice } from '../components/controls.tsx';
 import { Screen } from '../components/Layout.tsx';
 import type { StepProps } from './step-props.ts';
 
 /**
- * v1 offers only the bill amount or "not sure". The PEA usage lookup (ADR 0001 §5) stays hidden
- * while the API's `peaLookupEnabled` is false; its flow is not built yet.
+ * The PEA usage lookup (ADR 0001 §5) stays hidden while the API's `peaLookupEnabled` is false; its
+ * flow is not built yet. A bill photo goes in the LINE chat after submitting, never to the server
+ * (§6).
  */
 const USAGE_CHOICES: readonly Choice<UsageChoice>[] = [
-  { value: 'bill_amount', label: 'ค่าไฟต่อเดือนโดยประมาณ', hint: 'ดูจากบิลค่าไฟเดือนล่าสุดได้' },
+  {
+    value: 'bill_amount',
+    label: 'เลือกค่าไฟเฉลี่ยต่อเดือน',
+    hint: 'เลื่อนแถบ หรือพิมพ์ตัวเลขจากบิล',
+  },
+  {
+    value: 'bill_photo',
+    label: 'ส่งรูปบิลค่าไฟในแชต',
+    hint: 'ส่งรูปให้วิศวกรในแชต LINE หลังส่งแบบสำรวจ',
+  },
   { value: 'unsure', label: 'ไม่แน่ใจ', hint: 'วิศวกรจะสอบถามเพิ่มเติมในแชต' },
 ];
 
@@ -28,6 +44,8 @@ export function UsageStep({
   back,
 }: StepProps): ReactNode {
   const id = useId();
+  const parsed = parseBillBaht(draft.billBaht);
+  const chosen = parsed.ok ? parsed.satang / 100 : null;
   return (
     <Screen
       brandName={config.business.name}
@@ -47,9 +65,40 @@ export function UsageStep({
         }}
       />
       {draft.usageKind === 'bill_amount' ? (
-        <div className="field">
-          <label className="field__label" htmlFor={`${id}-bill`}>
-            ค่าไฟต่อเดือนโดยประมาณ
+        <div className="field bill">
+          <label className="field__label" htmlFor={`${id}-slider`}>
+            ค่าไฟเฉลี่ยต่อเดือน
+          </label>
+          <p className="bill__readout" aria-hidden="true">
+            {chosen === null ? (
+              <span className="bill__prompt">เลื่อนแถบเพื่อเลือก</span>
+            ) : (
+              <>
+                <span className="bill__amount">{chosen.toLocaleString('en-US')}</span> บาท/เดือน
+              </>
+            )}
+          </p>
+          <input
+            id={`${id}-slider`}
+            className="bill__slider"
+            type="range"
+            min={BILL_SLIDER.min}
+            max={BILL_SLIDER.max}
+            step={BILL_SLIDER.step}
+            value={billSliderPosition(draft.billBaht)}
+            aria-valuetext={
+              chosen === null ? 'ยังไม่ได้เลือก' : `${chosen.toLocaleString('en-US')} บาทต่อเดือน`
+            }
+            onChange={(event) => {
+              update({ billBaht: billFromSlider(Number(event.target.value)) });
+            }}
+          />
+          <div className="bill__scale" aria-hidden="true">
+            <span>{BILL_SLIDER.min.toLocaleString('en-US')}</span>
+            <span>{BILL_SLIDER.max.toLocaleString('en-US')}+</span>
+          </div>
+          <label className="field__label field__label--minor" htmlFor={`${id}-bill`}>
+            หรือพิมพ์ค่าไฟตามบิล
           </label>
           <div className="input-affix">
             <input
@@ -72,6 +121,12 @@ export function UsageStep({
           </div>
           <FieldError id={`${id}-bill-error`} message={errors.billBaht} />
         </div>
+      ) : null}
+      {draft.usageKind === 'bill_photo' ? (
+        <p className="bill__photo-hint">
+          หลังกดส่งแบบสำรวจ ระบบจะพากลับไปที่แชต ถ่ายหรือเลือกรูปบิลค่าไฟเดือนล่าสุดส่งได้เลย
+          รูปจะอยู่ในแชตกับวิศวกรเท่านั้น ไม่ถูกเก็บในระบบนี้
+        </p>
       ) : null}
       <ChoiceGroup
         legend="ช่วงกลางวันมีคนอยู่บ้านแค่ไหน"

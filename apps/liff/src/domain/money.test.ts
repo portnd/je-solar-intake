@@ -1,7 +1,10 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
+  BILL_SLIDER,
   MAX_BILL_BAHT,
+  billFromSlider,
+  billSliderPosition,
   formatBaht,
   formatBahtRange,
   formatKw,
@@ -72,5 +75,21 @@ describe('formatting', () => {
     expect(formatPayback({ low: 60, high: 60 })).toBe('5 ปี');
     expect(formatPayback({ low: 60, high: null })).toBe('ตั้งแต่ 5 ปี ขึ้นไป');
     expect(formatPayback({ low: null, high: null })).toBeNull();
+  });
+});
+
+describe('the bill slider', () => {
+  it('sits at the typed bill, clamped to its range, or at the start when nothing is valid', () => {
+    expect(billSliderPosition('')).toBe(BILL_SLIDER.start);
+    expect(billSliderPosition('12.5')).toBe(BILL_SLIDER.start);
+    expect(billSliderPosition('3,700')).toBe(3_700);
+    expect(billSliderPosition('80')).toBe(BILL_SLIDER.min);
+    expect(billSliderPosition('45000')).toBe(BILL_SLIDER.max);
+  });
+
+  it('writes whole baht with separators that the parser reads back', () => {
+    expect(billFromSlider(12_300)).toBe('12,300');
+    expect(billFromSlider(500)).toBe('500');
+    expect(parseBillBaht(billFromSlider(12_300))).toEqual({ ok: true, satang: 1_230_000 });
   });
 });

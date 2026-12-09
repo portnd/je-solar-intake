@@ -39,7 +39,9 @@ export interface EstimateRequest {
 }
 
 export type UsageBody =
-  { readonly kind: 'bill_amount'; readonly amountSatang: number } | { readonly kind: 'unsure' };
+  | { readonly kind: 'bill_amount'; readonly amountSatang: number }
+  | { readonly kind: 'bill_photo' }
+  | { readonly kind: 'unsure' };
 
 /** Body of POST /v1/survey/intakes. */
 export interface IntakeBody {

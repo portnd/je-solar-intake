@@ -164,6 +164,13 @@ describe('buildEstimateRequest', () => {
       batteryInterest: 'unsure',
     });
     expect(buildEstimateRequest(draft({ usageKind: 'unsure' }))?.usage).toEqual({ kind: 'unsure' });
+    // A bill photo needs no amount, and a stale typed amount is not sent with it.
+    expect(
+      buildEstimateRequest(draft({ usageKind: 'bill_photo', billBaht: 'junk' }))?.usage,
+    ).toEqual({ kind: 'bill_photo' });
+    expect(
+      validateStep('usage', draft({ usageKind: 'bill_photo', billBaht: 'junk' }), CONFIG),
+    ).toEqual({});
   });
 
   it('is null while an answer it needs is missing or invalid', () => {

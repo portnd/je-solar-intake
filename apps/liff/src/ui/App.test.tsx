@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi, type Mock } from 'vitest';
 import { MESSAGES } from '../domain/draft.ts';
@@ -102,12 +102,18 @@ async function passRoof(user: UserEvent): Promise<void> {
   await click(user, 'ถัดไป');
 }
 
-async function passUsage(user: UserEvent, bill: string | null = '2,500'): Promise<void> {
+/** How the walk answers the bill: typed text, "not sure" (`null`) or a photo in the chat. */
+const PHOTO = Symbol('photo');
+type BillAnswer = string | null | typeof PHOTO;
+
+async function passUsage(user: UserEvent, bill: BillAnswer = '2,500'): Promise<void> {
   if (bill === null) {
     await user.click(screen.getByRole('radio', { name: /^ไม่แน่ใจ/u }));
+  } else if (bill === PHOTO) {
+    await user.click(screen.getByRole('radio', { name: /ส่งรูปบิลค่าไฟในแชต/u }));
   } else {
-    await user.click(screen.getByRole('radio', { name: /ค่าไฟต่อเดือนโดยประมาณ/u }));
-    await user.type(screen.getByRole('textbox', { name: 'ค่าไฟต่อเดือนโดยประมาณ' }), bill);
+    await user.click(screen.getByRole('radio', { name: /เลือกค่าไฟเฉลี่ยต่อเดือน/u }));
+    await user.type(screen.getByRole('textbox', { name: 'หรือพิมพ์ค่าไฟตามบิล' }), bill);
   }
   await user.click(screen.getByRole('radio', { name: /บางส่วน/u }));
   await click(user, 'ถัดไป');
@@ -127,7 +133,7 @@ async function passSchedule(user: UserEvent): Promise<void> {
   await click(user, 'ตรวจสอบข้อมูล');
 }
 
-async function walkToEstimate(user: UserEvent, bill: string | null = '2,500'): Promise<void> {
+async function walkToEstimate(user: UserEvent, bill: BillAnswer = '2,500'): Promise<void> {
   await passConsent(user);
   await passLocation(user);
   await passRoof(user);
@@ -135,7 +141,7 @@ async function walkToEstimate(user: UserEvent, bill: string | null = '2,500'): P
   await passHousehold(user);
 }
 
-async function walkToConfirm(user: UserEvent, bill: string | null = '2,500'): Promise<void> {
+async function walkToConfirm(user: UserEvent, bill: BillAnswer = '2,500'): Promise<void> {
   await walkToEstimate(user, bill);
   await click(user, 'เลือกวันนัดสำรวจ');
   await passSchedule(user);
@@ -189,6 +195,61 @@ describe('the survey', () => {
     const sent = liff.sendText.mock.calls[0]?.[0] ?? '';
     expect(sent).toBe(shown.replace('(ได้รับหลังกดส่ง)', 'JE-7K3QX'));
     await click(user, 'กลับไปที่แชต');
+    expect(liff.closeWindow).toHaveBeenCalled();
+  });
+
+  it('takes the bill from the slider, and the box follows it', async () => {
+    const { api, user } = setup();
+    await passConsent(user);
+    await passLocation(user);
+    await passRoof(user);
+    await user.click(screen.getByRole('radio', { name: /เลือกค่าไฟเฉลี่ยต่อเดือน/u }));
+    const slider = screen.getByRole('slider', { name: 'ค่าไฟเฉลี่ยต่อเดือน' });
+    expect(slider).toHaveAttribute('aria-valuetext', 'ยังไม่ได้เลือก');
+    expect(screen.getByText('เลื่อนแถบเพื่อเลือก')).toBeInTheDocument();
+    fireEvent.change(slider, { target: { value: '3700' } });
+    expect(screen.getByRole('textbox', { name: 'หรือพิมพ์ค่าไฟตามบิล' })).toHaveValue('3,700');
+    expect(slider).toHaveAttribute('aria-valuetext', '3,700 บาทต่อเดือน');
+    // A bill above the slider's range is typed; the slider rests at its end.
+    await user.clear(screen.getByRole('textbox', { name: 'หรือพิมพ์ค่าไฟตามบิล' }));
+    await user.type(screen.getByRole('textbox', { name: 'หรือพิมพ์ค่าไฟตามบิล' }), '45000');
+    expect(slider).toHaveValue('20000');
+    expect(slider).toHaveAttribute('aria-valuetext', '45,000 บาทต่อเดือน');
+    await user.click(screen.getByRole('radio', { name: /บางส่วน/u }));
+    await click(user, 'ถัดไป');
+    await passHousehold(user);
+    await waitFor(() => {
+      expect(api.estimate).toHaveBeenCalledWith(
+        expect.objectContaining({ usage: { kind: 'bill_amount', amountSatang: 4_500_000 } }),
+      );
+    });
+  });
+
+  it('lets the customer send the bill photo in the chat instead, and reminds them at the end', async () => {
+    const { api, liff, user } = setup();
+    await passConsent(user);
+    await passLocation(user);
+    await passRoof(user);
+    await user.click(screen.getByRole('radio', { name: /ส่งรูปบิลค่าไฟในแชต/u }));
+    expect(screen.getByText(/ไม่ถูกเก็บในระบบนี้/u)).toBeInTheDocument();
+    expect(screen.queryByRole('slider')).toBeNull();
+    await user.click(screen.getByRole('radio', { name: /บางส่วน/u }));
+    await click(user, 'ถัดไป');
+    await passHousehold(user);
+    await click(user, 'เลือกวันนัดสำรวจ');
+    await passSchedule(user);
+    await screen.findByRole('heading', { name: 'ตรวจสอบก่อนส่ง' });
+    expect(preview()).toContain('ค่าไฟต่อเดือน: จะส่งรูปบิลค่าไฟในแชตนี้');
+    expect(api.estimate).toHaveBeenCalledWith(
+      expect.objectContaining({ usage: { kind: 'bill_photo' } }),
+    );
+
+    await click(user, 'ยืนยันและส่ง');
+    expect(await screen.findByText('อย่าลืมส่งรูปบิลค่าไฟ')).toBeInTheDocument();
+    expect(api.submitIntake).toHaveBeenCalledWith(
+      expect.objectContaining({ usage: { kind: 'bill_photo' } }),
+    );
+    await click(user, 'ไปส่งรูปบิลในแชต');
     expect(liff.closeWindow).toHaveBeenCalled();
   });
 
@@ -416,13 +477,13 @@ describe('the steps', () => {
     expect(screen.getByText(MESSAGES.roofType)).toBeInTheDocument();
     expect(screen.getByText(MESSAGES.phase)).toBeInTheDocument();
     await passRoof(user);
-    await user.click(screen.getByRole('radio', { name: /ค่าไฟต่อเดือนโดยประมาณ/u }));
-    await user.type(screen.getByRole('textbox', { name: 'ค่าไฟต่อเดือนโดยประมาณ' }), '12.5');
+    await user.click(screen.getByRole('radio', { name: /เลือกค่าไฟเฉลี่ยต่อเดือน/u }));
+    await user.type(screen.getByRole('textbox', { name: 'หรือพิมพ์ค่าไฟตามบิล' }), '12.5');
     await click(user, 'ถัดไป');
     expect(screen.getByText(MESSAGES.billNotWhole)).toBeInTheDocument();
     expect(screen.getByText(MESSAGES.daytimeUse)).toBeInTheDocument();
-    await user.clear(screen.getByRole('textbox', { name: 'ค่าไฟต่อเดือนโดยประมาณ' }));
-    await user.type(screen.getByRole('textbox', { name: 'ค่าไฟต่อเดือนโดยประมาณ' }), '3000');
+    await user.clear(screen.getByRole('textbox', { name: 'หรือพิมพ์ค่าไฟตามบิล' }));
+    await user.type(screen.getByRole('textbox', { name: 'หรือพิมพ์ค่าไฟตามบิล' }), '3000');
     await user.click(screen.getByRole('radio', { name: /เกือบตลอด/u }));
     await click(user, 'ถัดไป');
     await click(user, 'ถัดไป');

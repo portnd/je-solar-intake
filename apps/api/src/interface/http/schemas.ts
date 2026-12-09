@@ -16,7 +16,7 @@ import { z } from 'zod';
  */
 
 const usage = z.strictObject({
-  kind: z.enum(['bill_amount', 'unsure', 'pea_lookup']),
+  kind: z.enum(['bill_amount', 'bill_photo', 'unsure', 'pea_lookup']),
   amountSatang: z.number().int().optional(),
 });
 

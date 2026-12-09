@@ -195,6 +195,29 @@ describe('survey API', () => {
       expect((row?.['updated_at'] as Date).toISOString()).toBe('2026-12-09T03:00:00.000Z');
     });
 
+    it('stores a bill sent in the chat as bill_photo, with no amount and no estimate', async () => {
+      const response = await api.app.inject({
+        method: 'POST',
+        url: '/v1/survey/intakes',
+        headers: { authorization: bearer(lineUserId()), origin: ORIGIN },
+        payload: intake({ usage: { kind: 'bill_photo' } }),
+      });
+      expect(response.statusCode).toBe(201);
+      const { referenceCode, estimate } = response.json<{
+        referenceCode: string;
+        estimate: { kind: string; reason?: string };
+      }>();
+      expect(estimate).toEqual({ kind: 'unavailable', reason: 'no_usage' });
+      const row = await asAdmin(async (client) => {
+        const result = await client.query<Record<string, unknown>>(
+          `SELECT usage_kind, bill_amount_satang FROM survey.intakes WHERE reference_code = $1`,
+          [referenceCode],
+        );
+        return result.rows[0];
+      });
+      expect(row).toEqual({ usage_kind: 'bill_photo', bill_amount_satang: null });
+    });
+
     it('points a 400 at the field the customer must fix', async () => {
       const response = await api.app.inject({
         method: 'POST',

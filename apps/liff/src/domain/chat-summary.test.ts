@@ -59,6 +59,12 @@ describe('buildChatSummary', () => {
     expect(text).not.toContain('หมายเหตุ');
     expect(text).not.toContain('ราคาเบื้องต้น');
     expect(text).toContain('ค่าไฟต่อเดือน: ไม่แน่ใจ');
+    const photo = buildChatSummary({
+      referenceCode: 'JE-7K3QX',
+      body: body({ usage: { kind: 'bill_photo' } }),
+      estimate: { kind: 'unavailable', reason: 'no_usage' },
+    });
+    expect(photo).toContain('ค่าไฟต่อเดือน: จะส่งรูปบิลค่าไฟในแชตนี้');
     expect(text).toContain('แผนเพิ่มอุปกรณ์: ไม่มี');
   });
 

@@ -26,7 +26,8 @@ export type ElectricalPhase = (typeof ELECTRICAL_PHASES)[number];
 export const SURVEY_WINDOWS = ['morning', 'afternoon'] as const;
 export type SurveyWindow = (typeof SURVEY_WINDOWS)[number];
 
-export const USAGE_KINDS = ['pea_lookup', 'bill_amount', 'unsure'] as const;
+/** `bill_photo`: the customer sends the bill in the LINE chat; no photo reaches the server. */
+export const USAGE_KINDS = ['pea_lookup', 'bill_amount', 'bill_photo', 'unsure'] as const;
 export type UsageKind = (typeof USAGE_KINDS)[number];
 
 /** Thailand's bounding box: a pin outside it is a mistake, not a customer. */
@@ -53,6 +54,7 @@ export interface SurveySlot {
 export type UsageAnswer =
   | { readonly kind: 'pea_lookup' }
   | { readonly kind: 'bill_amount'; readonly amountSatang: number }
+  | { readonly kind: 'bill_photo' }
   | { readonly kind: 'unsure' };
 
 export interface IntakeSubmissionInput {

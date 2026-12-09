@@ -63,6 +63,17 @@ function cut(text: string, max: number): string {
   return out === '' ? '' : `${out}${ELLIPSIS}`;
 }
 
+function usageLine(usage: IntakeBody['usage']): string {
+  switch (usage.kind) {
+    case 'bill_amount':
+      return `ประมาณ ${formatBaht(usage.amountSatang)} บาท`;
+    case 'bill_photo':
+      return 'จะส่งรูปบิลค่าไฟในแชตนี้';
+    case 'unsure':
+      return 'ไม่แน่ใจ';
+  }
+}
+
 function compose(input: ChatSummaryInput, addressNote: string | null, note: string | null): string {
   const { body, estimate } = input;
   const lines = [
@@ -75,11 +86,7 @@ function compose(input: ChatSummaryInput, addressNote: string | null, note: stri
   lines.push(
     `หลังคา: ${labelOf(ROOF_LABELS, body.roofType)}`,
     `ระบบไฟ: ${labelOf(PHASE_LABELS, body.phase)}`,
-    `ค่าไฟต่อเดือน: ${
-      body.usage.kind === 'bill_amount'
-        ? `ประมาณ ${formatBaht(body.usage.amountSatang)} บาท`
-        : 'ไม่แน่ใจ'
-    }`,
+    `ค่าไฟต่อเดือน: ${usageLine(body.usage)}`,
     `การใช้ไฟกลางวัน: ${labelOf(DAYTIME_USE_LABELS, body.daytimeUse)}`,
     `แผนเพิ่มอุปกรณ์: ${
       body.plannedLoads.length === 0

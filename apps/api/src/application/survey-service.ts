@@ -175,6 +175,8 @@ function parseUsage(input: EstimateRequest['usage']): Result<UsageAnswer, AppErr
   switch (input.kind) {
     case 'unsure':
       return ok({ kind: 'unsure' });
+    case 'bill_photo':
+      return ok({ kind: 'bill_photo' });
     case 'bill_amount': {
       const amount = input.amountSatang;
       if (
@@ -188,7 +190,7 @@ function parseUsage(input: EstimateRequest['usage']): Result<UsageAnswer, AppErr
       return ok({ kind: 'bill_amount', amountSatang: amount });
     }
     default:
-      return err(invalid('usage.kind', 'must be bill_amount or unsure'));
+      return err(invalid('usage.kind', 'must be bill_amount, bill_photo or unsure'));
   }
 }
 

@@ -7,6 +7,7 @@ import { Screen } from '../components/Layout.tsx';
 /**
  * After a 201: the reference code, big, and whether the summary reached the chat. If it did not
  * (outside LINE, or sendMessages failed), the code stays on screen to be saved as a screenshot.
+ * A customer who chose to send the bill photo is told to send it in the chat now.
  */
 export function DoneStep({
   config,
@@ -14,6 +15,7 @@ export function DoneStep({
   chatText,
   delivery,
   inClient,
+  billPhoto,
   close,
   copy,
 }: {
@@ -22,6 +24,8 @@ export function DoneStep({
   readonly chatText: string;
   readonly delivery: Delivery;
   readonly inClient: boolean;
+  /** The customer chose to send a photo of the bill in the chat. */
+  readonly billPhoto: boolean;
   readonly close: () => void;
   /** Copies text to the clipboard; absent where the browser has no clipboard API. */
   readonly copy: ((text: string) => Promise<void>) | undefined;
@@ -36,7 +40,7 @@ export function DoneStep({
         inClient ? (
           <div className="actions__row">
             <Button onClick={close} wide>
-              กลับไปที่แชต
+              {billPhoto ? 'ไปส่งรูปบิลในแชต' : 'กลับไปที่แชต'}
             </Button>
           </div>
         ) : undefined
@@ -53,6 +57,16 @@ export function DoneStep({
       {delivery === 'sent' ? (
         <Notice tone="success" title="ส่งข้อมูลเข้าแชตแล้ว">
           <p>รอวิศวกรตอบกลับในแชตนี้ เพื่อยืนยันวันนัดสำรวจ</p>
+        </Notice>
+      ) : null}
+      {billPhoto ? (
+        <Notice tone="info" title="อย่าลืมส่งรูปบิลค่าไฟ">
+          <p>
+            {inClient
+              ? 'กดปุ่มด้านล่างเพื่อกลับไปที่แชต แล้ว'
+              : `เปิดแชต LINE ของ ${config.business.name} แล้ว`}
+            ถ่ายหรือเลือกรูปบิลค่าไฟเดือนล่าสุดส่งมาได้เลย
+          </p>
         </Notice>
       ) : null}
       {delivery === 'not_sent' ? (

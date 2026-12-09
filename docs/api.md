@@ -61,7 +61,9 @@ Token required. A preview: nothing is stored.
 }
 ```
 
-- `usage.kind`: `bill_amount` (with `amountSatang`, 100 to 100,000,000) or `unsure`.
+- `usage.kind`: `bill_amount` (with `amountSatang`, 100 to 100,000,000), `bill_photo` (the customer
+  sends the bill in the LINE chat; nothing is uploaded) or `unsure`. Only `bill_amount` gets an
+  estimate; the others get `no_usage`.
 - `daytimeUse`: `most` | `some` | `little`. `plannedLoads`: any of `ev`, `air_conditioner`.
 - `batteryInterest`: `yes` | `no` | `unsure` (`yes` prices a hybrid system).
 
