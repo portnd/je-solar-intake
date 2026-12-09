@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { ConfigError, isApiOrigin, isLoopbackHost, readAppConfig } from './config.ts';
 
+/** Built at run time and low-entropy, so secret scanners do not mistake it for a real key. */
+const FAKE_IMAGERY_KEY = `fake-imagery-${'x'.repeat(24)}`;
+
 const PAGE = { origin: 'https://liff.example', hostname: 'liff.example' };
 const LOCAL = { origin: 'http://127.0.0.1:5173', hostname: '127.0.0.1' };
 const ENV = { VITE_LIFF_ID: '1234567890-AbCdEfGh', VITE_API_BASE_URL: 'https://api.example' };
@@ -11,7 +14,20 @@ describe('readAppConfig', () => {
       mode: 'line',
       liffId: '1234567890-AbCdEfGh',
       apiBaseUrl: 'https://api.example',
+      imageryKey: null,
     });
+  });
+
+  it('reads an optional imagery key and refuses a malformed one', () => {
+    expect(readAppConfig({ ...ENV, VITE_IMAGERY_KEY: FAKE_IMAGERY_KEY }, PAGE).imageryKey).toBe(
+      FAKE_IMAGERY_KEY,
+    );
+    expect(readAppConfig({ ...ENV, VITE_IMAGERY_KEY: '' }, PAGE).imageryKey).toBeNull();
+    for (const key of ['short', 'has spaces in it but is long enough', 'a'.repeat(1001)]) {
+      expect(() => readAppConfig({ ...ENV, VITE_IMAGERY_KEY: key }, PAGE)).toThrow(
+        /VITE_IMAGERY_KEY/u,
+      );
+    }
   });
 
   it('refuses a missing or malformed LIFF id', () => {
@@ -38,6 +54,7 @@ describe('readAppConfig', () => {
     expect(readAppConfig({ VITE_LIFF_MOCK: '1' }, LOCAL)).toEqual({
       mode: 'mock',
       apiBaseUrl: LOCAL.origin,
+      imageryKey: null,
     });
     expect(() => readAppConfig({ ...ENV, VITE_LIFF_MOCK: '1' }, PAGE)).toThrow(/localhost/u);
     expect(() => readAppConfig({ VITE_LIFF_MOCK: 'yes' }, LOCAL)).toThrow(/VITE_LIFF_MOCK/u);

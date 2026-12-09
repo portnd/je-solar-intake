@@ -23,6 +23,7 @@ import { ConsentStep } from './steps/ConsentStep.tsx';
 import { DoneStep } from './steps/DoneStep.tsx';
 import { EstimateStep } from './steps/EstimateStep.tsx';
 import { HouseholdStep } from './steps/HouseholdStep.tsx';
+import type { Basemap } from './map/basemaps.ts';
 import { LocationStep } from './steps/LocationStep.tsx';
 import { RoofStep } from './steps/RoofStep.tsx';
 import { ScheduleStep } from './steps/ScheduleStep.tsx';
@@ -59,6 +60,7 @@ export interface WizardDeps {
   readonly api: SurveyApi;
   readonly liff: LiffPort;
   readonly locate: LocatePosition;
+  readonly basemaps: readonly Basemap[];
   /** The validated `?src=` of the LIFF URL, read when submitting. */
   readonly source: () => string | null;
   /** Sends the customer to LINE Login after a 401; the page reloads. */
@@ -71,6 +73,7 @@ export function Wizard({
   api,
   liff,
   locate,
+  basemaps,
   source,
   relogin,
   copy,
@@ -214,7 +217,7 @@ export function Wizard({
     case 'consent':
       return <ConsentStep {...common} />;
     case 'location':
-      return <LocationStep {...common} locate={locate} />;
+      return <LocationStep {...common} locate={locate} basemaps={basemaps} />;
     case 'roof':
       return <RoofStep {...common} />;
     case 'usage':

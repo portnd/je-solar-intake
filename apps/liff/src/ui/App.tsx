@@ -4,6 +4,7 @@ import type { SurveyConfig } from '../domain/survey.ts';
 import type { ApiFailure, SurveyApi } from '../infrastructure/api-client.ts';
 import type { LocatePosition } from '../infrastructure/geolocation.ts';
 import type { LiffPort } from '../infrastructure/liff-port.ts';
+import type { Basemap } from './map/basemaps.ts';
 import { Button, Notice, PhoneLink, Spinner } from './components/controls.tsx';
 import { Screen } from './components/Layout.tsx';
 import { failureText } from './messages.ts';
@@ -19,6 +20,7 @@ export interface AppDeps {
   readonly liff: LiffPort;
   readonly api: SurveyApi;
   readonly locate: LocatePosition;
+  readonly basemaps: readonly Basemap[];
   readonly source: () => string | null;
   /** The page's address, for LINE Login to return to. */
   readonly currentUrl: () => string;
@@ -36,7 +38,16 @@ type ConfigState =
  * Starts LIFF and loads the survey config in parallel. Outside LINE without a session the SDK
  * sends the customer to LINE Login first; inside LINE they are always logged in.
  */
-export function App({ liff, api, locate, source, currentUrl, reload, copy }: AppDeps): ReactNode {
+export function App({
+  liff,
+  api,
+  locate,
+  basemaps,
+  source,
+  currentUrl,
+  reload,
+  copy,
+}: AppDeps): ReactNode {
   const [boot, setBoot] = useState<Boot>('starting');
   const [configState, setConfigState] = useState<ConfigState>({ status: 'loading' });
 
@@ -153,6 +164,7 @@ export function App({ liff, api, locate, source, currentUrl, reload, copy }: App
       api={api}
       liff={liff}
       locate={locate}
+      basemaps={basemaps}
       source={source}
       relogin={relogin}
       copy={copy}

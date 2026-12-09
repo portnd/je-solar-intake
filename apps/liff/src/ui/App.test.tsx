@@ -8,6 +8,7 @@ import type { LiffPort } from '../infrastructure/liff-port.ts';
 import type { IntakeCreated, SurveyConfig } from '../domain/survey.ts';
 import { CONFIG, ESTIMATE } from '../test/fixtures.ts';
 import { App } from './App.tsx';
+import { STREETS } from './map/basemaps.ts';
 
 // Leaflet needs a real layout; the map is tested on its own (map/MapPicker.test.tsx).
 vi.mock('./map/MapPicker.tsx', () => ({
@@ -70,6 +71,7 @@ function setup(
       liff={liff}
       api={api}
       locate={options.locate ?? (() => Promise.resolve({ ok: false, reason: 'denied' }))}
+      basemaps={[STREETS]}
       source={() => 'richmenu'}
       currentUrl={() => 'https://liff.example/?src=richmenu'}
       reload={reload}

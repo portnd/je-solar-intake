@@ -12,6 +12,7 @@ import { createLocator } from './infrastructure/geolocation.ts';
 import { createLineLiff } from './infrastructure/line-liff.ts';
 import type { LiffPort } from './infrastructure/liff-port.ts';
 import { App } from './ui/App.tsx';
+import { basemapsFor } from './ui/map/basemaps.ts';
 
 /** Composition root: reads the build config, picks the LIFF adapter and renders the app. */
 async function start(rootElement: HTMLElement): Promise<void> {
@@ -20,9 +21,11 @@ async function start(rootElement: HTMLElement): Promise<void> {
       VITE_LIFF_ID: import.meta.env.VITE_LIFF_ID,
       VITE_API_BASE_URL: import.meta.env.VITE_API_BASE_URL,
       VITE_LIFF_MOCK: import.meta.env.VITE_LIFF_MOCK,
+      VITE_IMAGERY_KEY: import.meta.env.VITE_IMAGERY_KEY,
     },
     window.location,
   );
+  const basemaps = basemapsFor(config.imageryKey);
   // Read before liff.init(), which may rewrite the address from `liff.state`.
   const initialSource = sourceFromSearch(window.location.search);
 
@@ -67,6 +70,7 @@ async function start(rootElement: HTMLElement): Promise<void> {
         liff={liff}
         api={api}
         locate={createLocator('geolocation' in navigator ? navigator.geolocation : undefined)}
+        basemaps={basemaps}
         source={() => initialSource ?? sourceFromSearch(window.location.search)}
         currentUrl={() => window.location.href}
         reload={() => {

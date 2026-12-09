@@ -17,6 +17,9 @@ RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
 
 ARG VITE_LIFF_ID
 ARG VITE_API_BASE_URL
+# Optional: the public ArcGIS key for satellite tiles (basemaps only, referrer-restricted). Unset
+# builds a street-map-only page.
+ARG VITE_IMAGERY_KEY=
 # vite.config.ts checks both values (LIFF id format; an origin with no path). On top of that the
 # image only ever talks to an https API, and the mock is unset whatever the environment says.
 RUN case "${VITE_API_BASE_URL}" in \

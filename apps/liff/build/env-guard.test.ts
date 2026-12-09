@@ -2,6 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { checkBuildEnv } from './env-guard.ts';
 
+/** Built at run time and low-entropy, so secret scanners do not mistake it for a real key. */
+const FAKE_IMAGERY_KEY = `fake-imagery-${'x'.repeat(24)}`;
+
 const ENV = { VITE_LIFF_ID: '1234567890-AbCdEfGh', VITE_API_BASE_URL: 'https://api.example' };
 
 describe('checkBuildEnv', () => {
@@ -15,6 +18,15 @@ describe('checkBuildEnv', () => {
     expect(() => {
       checkBuildEnv({ ...ENV, VITE_LIFF_MOCK: '1' });
     }).toThrow(/Refusing to build/u);
+  });
+
+  it('accepts an imagery key and refuses a malformed one', () => {
+    expect(() => {
+      checkBuildEnv({ ...ENV, VITE_IMAGERY_KEY: FAKE_IMAGERY_KEY });
+    }).not.toThrow();
+    expect(() => {
+      checkBuildEnv({ ...ENV, VITE_IMAGERY_KEY: 'not a key' });
+    }).toThrow(/VITE_IMAGERY_KEY/u);
   });
 
   it('allows a mock build without an API URL (local CSP preview)', () => {
