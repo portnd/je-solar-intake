@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
 # The JE Solar LIFF app (docs/adr/0002). Build from the repository root:
 #   docker build -f apps/liff/Dockerfile \
-#     --build-arg VITE_LIFF_ID=<liff id> --build-arg VITE_API_BASE_URL=https://<api host> .
+#     --build-arg VITE_LIFF_ID=<liff id> --build-arg VITE_API_BASE_URL=https://<api host> \
+#     [--build-arg IMAGERY_KEY=<ArcGIS key>] .
 # The LIFF mock (VITE_LIFF_MOCK) is never set here and is cleared for the build.
 
 ARG NODE_IMAGE=node:24.23.0-alpine3.24@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c
@@ -17,19 +18,29 @@ RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
 
 ARG VITE_LIFF_ID
 ARG VITE_API_BASE_URL
-# Optional: the public ArcGIS key for satellite tiles (basemaps only, referrer-restricted). Unset
-# builds a street-map-only page.
-ARG VITE_IMAGERY_KEY=
+# Optional: the ArcGIS key for satellite tiles. It goes into nginx.conf only (nginx fetches the
+# tiles for the page), never into the bundle: the build fails if it shows up there. Unset builds a
+# street-map-only page. Not a VITE_ name on purpose, so Vite never sees it.
+ARG IMAGERY_KEY=
 # vite.config.ts checks both values (LIFF id format; an origin with no path). On top of that the
 # image only ever talks to an https API, and the mock is unset whatever the environment says.
 RUN case "${VITE_API_BASE_URL}" in \
       https://*) ;; \
       *) echo "VITE_API_BASE_URL must be an https origin" >&2; exit 1 ;; \
     esac \
- && env -u VITE_LIFF_MOCK pnpm --filter @je-solar/liff build \
+ && case "${IMAGERY_KEY}" in \
+      *[!A-Za-z0-9._-]*) echo "IMAGERY_KEY is malformed" >&2; exit 1 ;; \
+    esac \
+ && satellite="" && if [ -n "${IMAGERY_KEY}" ]; then satellite=1; fi \
+ && env -u VITE_LIFF_MOCK -u VITE_IMAGERY_KEY -u IMAGERY_KEY VITE_SATELLITE="${satellite}" \
+      pnpm --filter @je-solar/liff build \
  && if grep -rq "mock-id-token" apps/liff/dist; then echo "mock code in the bundle" >&2; exit 1; fi \
- && sed "s#__API_ORIGIN__#${VITE_API_BASE_URL}#g" apps/liff/nginx.conf > /tmp/default.conf \
- && if grep -q "__API_ORIGIN__" /tmp/default.conf; then exit 1; fi
+ && if [ -n "${IMAGERY_KEY}" ] && grep -rqF "${IMAGERY_KEY}" apps/liff/dist; then \
+      echo "imagery key in the bundle" >&2; exit 1; \
+    fi \
+ && sed -e "s#__API_ORIGIN__#${VITE_API_BASE_URL}#g" -e "s#__IMAGERY_KEY__#${IMAGERY_KEY}#g" \
+      apps/liff/nginx.conf > /tmp/default.conf \
+ && if grep -qE "__API_ORIGIN__|__IMAGERY_KEY__" /tmp/default.conf; then exit 1; fi
 
 FROM ${NGINX_IMAGE}
 USER root

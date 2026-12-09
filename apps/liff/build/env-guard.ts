@@ -1,4 +1,4 @@
-import { IMAGERY_KEY, isApiOrigin, LIFF_ID, type AppEnv } from '../src/config.ts';
+import { isApiOrigin, LIFF_ID, type AppEnv } from '../src/config.ts';
 
 /**
  * Build-time check of the Vite env (vite.config.ts runs it for `vite build`). The LIFF mock can
@@ -6,12 +6,19 @@ import { IMAGERY_KEY, isApiOrigin, LIFF_ID, type AppEnv } from '../src/config.ts
  * the app also refuses the mock on any host but localhost (src/config.ts), and the Dockerfile
  * clears the variable and requires an https API.
  */
-export function checkBuildEnv(env: AppEnv): void {
+export function checkBuildEnv(env: AppEnv & { readonly VITE_IMAGERY_KEY?: string }): void {
   const mock = env.VITE_LIFF_MOCK ?? '';
   const apiBaseUrl = env.VITE_API_BASE_URL ?? '';
-  const imageryKey = env.VITE_IMAGERY_KEY ?? '';
-  if (imageryKey !== '' && !IMAGERY_KEY.test(imageryKey)) {
-    throw new Error('VITE_IMAGERY_KEY is malformed (expected an ArcGIS API key, or unset).');
+  // Anything named VITE_* can end up in the page. The imagery key belongs to nginx alone.
+  if ((env.VITE_IMAGERY_KEY ?? '') !== '') {
+    throw new Error(
+      'VITE_IMAGERY_KEY is no longer used: the key must not reach the page. Pass IMAGERY_KEY ' +
+        '(the image build arg, or the env for the Vite dev proxy) and VITE_SATELLITE=1.',
+    );
+  }
+  const satellite = env.VITE_SATELLITE ?? '';
+  if (satellite !== '' && satellite !== '1') {
+    throw new Error('VITE_SATELLITE must be "1" or unset.');
   }
   if (mock !== '') {
     if (mock !== '1') throw new Error('VITE_LIFF_MOCK must be "1" or unset.');

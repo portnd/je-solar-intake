@@ -9,8 +9,8 @@
  *   from there for the Android external-browser login workaround. No inline or eval'd script.
  * - style-src 'self': Leaflet and React set styles through the CSSOM, which CSP allows; no
  *   `<style>` element or style attribute is injected, so no 'unsafe-inline'.
- * - img-src ibasemaps-api.arcgis.com (satellite tiles, Esri World Imagery) and
- *   tile.openstreetmap.org (street map tiles). data: for small images Vite inlines.
+ * - img-src tile.openstreetmap.org (street map tiles). Satellite tiles are same-origin: nginx
+ *   fetches them from Esri with the key the page never sees. data: for small images Vite inlines.
  * - connect-src api.line.me (LIFF token and verify calls), liffsdk.line-scdn.net (the SDK's
  *   language manifest) and the survey API.
  * - frame-ancestors 'none': LIFF opens the page top-level in LINE's in-app browser, never framed.
@@ -20,7 +20,7 @@ export function contentSecurityPolicy(apiOrigin: string | null): string {
     "default-src 'self'",
     "script-src 'self' https://static.line-scdn.net/lui/edge/versions/",
     "style-src 'self'",
-    "img-src 'self' data: https://ibasemaps-api.arcgis.com https://tile.openstreetmap.org",
+    "img-src 'self' data: https://tile.openstreetmap.org",
     "font-src 'self'",
     `connect-src 'self'${apiOrigin === null ? '' : ` ${apiOrigin}`} https://api.line.me https://liffsdk.line-scdn.net`,
     "manifest-src 'self'",

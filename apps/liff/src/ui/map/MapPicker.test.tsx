@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import L from 'leaflet';
 import { describe, expect, it, vi } from 'vitest';
-import { basemapsFor, STREETS } from './basemaps.ts';
+import { basemapsFor, SATELLITE, STREETS } from './basemaps.ts';
 import { MapPicker } from './MapPicker.tsx';
 
 const VIEW = { lat: 18.2888, lng: 99.493, zoom: 13 };
@@ -47,17 +47,10 @@ describe('MapPicker', () => {
 
   it('starts on satellite and switches between satellite and streets', () => {
     const map = spyOnMap();
-    const [satellite] = basemapsFor('AAPT-test-key-0123456789');
-    if (satellite === undefined) throw new Error('no satellite basemap');
     const { container } = render(
-      <MapPicker
-        initial={VIEW}
-        target={null}
-        onMove={vi.fn()}
-        basemaps={basemapsFor('AAPT-test-key-0123456789')}
-      />,
+      <MapPicker initial={VIEW} target={null} onMove={vi.fn()} basemaps={basemapsFor(true)} />,
     );
-    expect(tileUrls(map.get())).toEqual([satellite.url]);
+    expect(tileUrls(map.get())).toEqual([SATELLITE.url]);
     expect(container.textContent).toContain('Esri');
 
     fireEvent.click(screen.getByRole('button', { name: 'แผนที่ถนน' }));
@@ -65,7 +58,7 @@ describe('MapPicker', () => {
     expect(container.textContent).toContain('OpenStreetMap');
 
     fireEvent.click(screen.getByRole('button', { name: 'ภาพดาวเทียม' }));
-    expect(tileUrls(map.get())).toEqual([satellite.url]);
+    expect(tileUrls(map.get())).toEqual([SATELLITE.url]);
   });
 
   it('reports the centre after the customer drags or zooms, and jumps to a target', () => {

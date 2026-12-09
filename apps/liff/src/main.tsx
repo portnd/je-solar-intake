@@ -21,11 +21,11 @@ async function start(rootElement: HTMLElement): Promise<void> {
       VITE_LIFF_ID: import.meta.env.VITE_LIFF_ID,
       VITE_API_BASE_URL: import.meta.env.VITE_API_BASE_URL,
       VITE_LIFF_MOCK: import.meta.env.VITE_LIFF_MOCK,
-      VITE_IMAGERY_KEY: import.meta.env.VITE_IMAGERY_KEY,
+      VITE_SATELLITE: import.meta.env.VITE_SATELLITE,
     },
     window.location,
   );
-  const basemaps = basemapsFor(config.imageryKey);
+  const basemaps = basemapsFor(config.satellite);
   // Read before liff.init(), which may rewrite the address from `liff.state`.
   const initialSource = sourceFromSearch(window.location.search);
 

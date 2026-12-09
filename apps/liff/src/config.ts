@@ -9,22 +9,22 @@ export type AppConfig = (
   /** Preview with a fake LIFF and the dev server's mock API on the page's own origin. */
   | { readonly mode: 'mock'; readonly apiBaseUrl: string }
 ) & {
-  /** ArcGIS Location Platform key for satellite tiles; null shows only the street map. */
-  readonly imageryKey: string | null;
+  /**
+   * Whether the satellite map is offered. The tiles come from the page's own server, which holds
+   * the ArcGIS key (ADR 0002 §2, amended 2026-12-09); the page never sees the key.
+   */
+  readonly satellite: boolean;
 };
 
 export interface AppEnv {
   readonly VITE_LIFF_ID?: string | undefined;
   readonly VITE_API_BASE_URL?: string | undefined;
   readonly VITE_LIFF_MOCK?: string | undefined;
-  readonly VITE_IMAGERY_KEY?: string | undefined;
+  readonly VITE_SATELLITE?: string | undefined;
 }
 
 /** LIFF ids look like `1656032314-Xgrw5Pmk`: the channel id, a dash and eight characters. */
 export const LIFF_ID = /^\d{10}-[A-Za-z0-9]{8}$/u;
-
-/** ArcGIS API keys are long URL-safe tokens (`AAPT…`); anything else is a mistake. */
-export const IMAGERY_KEY = /^[A-Za-z0-9._-]{20,1000}$/u;
 
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
@@ -54,12 +54,12 @@ export class ConfigError extends Error {
   }
 }
 
-/** The optional imagery key: unset or empty means none; a malformed value is an error. */
-export function imageryKeyFrom(env: AppEnv): string | null {
-  const key = env.VITE_IMAGERY_KEY ?? '';
-  if (key === '') return null;
-  if (!IMAGERY_KEY.test(key)) throw new ConfigError('VITE_IMAGERY_KEY is malformed');
-  return key;
+/** `VITE_SATELLITE`: "1" offers the satellite map, unset or empty does not; anything else is an error. */
+export function satelliteFrom(env: AppEnv): boolean {
+  const value = env.VITE_SATELLITE ?? '';
+  if (value === '') return false;
+  if (value !== '1') throw new ConfigError('VITE_SATELLITE must be "1" or unset');
+  return true;
 }
 
 /**
@@ -76,7 +76,7 @@ export function readAppConfig(
     if (!isLoopbackHost(page.hostname)) {
       throw new ConfigError('The LIFF mock runs only on localhost');
     }
-    return { mode: 'mock', apiBaseUrl: page.origin, imageryKey: imageryKeyFrom(env) };
+    return { mode: 'mock', apiBaseUrl: page.origin, satellite: satelliteFrom(env) };
   }
   const liffId = env.VITE_LIFF_ID ?? '';
   if (!LIFF_ID.test(liffId)) throw new ConfigError('VITE_LIFF_ID is missing or malformed');
@@ -84,5 +84,5 @@ export function readAppConfig(
   if (!isApiOrigin(apiBaseUrl)) {
     throw new ConfigError('VITE_API_BASE_URL must be an https origin');
   }
-  return { mode: 'line', liffId, apiBaseUrl, imageryKey: imageryKeyFrom(env) };
+  return { mode: 'line', liffId, apiBaseUrl, satellite: satelliteFrom(env) };
 }
