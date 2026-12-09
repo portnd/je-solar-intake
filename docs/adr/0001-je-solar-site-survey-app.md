@@ -228,6 +228,11 @@ lost`. `withdrawn` is for the customer's request. A quote carries its amount, an
 - **Consent.** The consent text is versioned in the contract, and each survey stores the version
   and the time it was given. A separate consent covers the PEA lookup. **TO VERIFY**: the founder
   and JE approve the wording.
+  - _Amended 2026-12-09 (founder):_ the line "we will not sell or share this data, and will delete
+    it within 12 months if no quote is made" read as alarming, so version `2026-12-09.2` drops it.
+    A version is a date with an optional `.N` same-day revision. Claude advised that PDPA §23
+    expects the retention period to be stated; the founder chose to remove it. The retention rule
+    itself is unchanged.
 - **Data catalog.** `docs/data-catalog.md` lists every personal-data column, with its purpose and
   retention.
 - **Retention (TO VERIFY before launch).** The proposal: surveys that never reach `quoted` are

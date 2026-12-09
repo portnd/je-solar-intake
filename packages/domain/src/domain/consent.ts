@@ -3,14 +3,17 @@
  * every intake, so changing a word means a new version and a new review. The brand's name and
  * contact come from the channel at display time; the text never names a brand.
  *
- * TO VERIFY (owner: founder, before go-live): the wording, and the 12-month retention for
- * surveys that never reach a quote.
+ * A version is the date, with `.2`, `.3`… for a second change on the same day.
+ *
+ * 2026-12-09.2: the founder removed the "not sold, deleted within 12 months" line, which read as
+ * alarming to customers. The retention period is no longer on this screen (ADR 0001 §10).
+ *
+ * TO VERIFY (owner: founder, before go-live): the wording.
  */
-export const CONSENT_VERSION = '2026-12-09';
+export const CONSENT_VERSION = '2026-12-09.2';
 
 export const INTAKE_CONSENT_TH = [
   'เราจะเก็บตำแหน่งบ้าน ข้อมูลหลังคา การใช้ไฟฟ้า และคำตอบของคุณ เพื่อให้วิศวกรประเมินระบบโซล่าเซลล์และติดต่อกลับทาง LINE เท่านั้น',
-  'เราจะไม่ขายหรือส่งข้อมูลนี้ให้ผู้อื่น และจะลบข้อมูลภายใน 12 เดือนหากไม่ได้ทำใบเสนอราคา',
   'คุณขอดู แก้ไข หรือลบข้อมูลได้ทุกเมื่อ โดยพิมพ์แจ้งในแชตนี้',
 ] as const;
 
