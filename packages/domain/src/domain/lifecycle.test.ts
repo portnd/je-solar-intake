@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { INTAKE_STATUSES, MAX_QUOTE_SATANG, changeStatus, isFinalStatus } from './lifecycle.js';
+import {
+  INTAKE_STATUSES,
+  MAX_QUOTE_SATANG,
+  changeStatus,
+  isFinalStatus,
+  nextStatuses,
+} from './lifecycle.js';
 
 describe('changeStatus', () => {
   it.each([
@@ -53,5 +59,24 @@ describe('changeStatus', () => {
 describe('isFinalStatus', () => {
   it('ends at won, lost and withdrawn only', () => {
     expect(INTAKE_STATUSES.filter(isFinalStatus)).toEqual(['won', 'lost', 'withdrawn']);
+  });
+});
+
+describe('nextStatuses', () => {
+  it('lists exactly the moves changeStatus accepts', () => {
+    for (const from of INTAKE_STATUSES) {
+      const accepted = INTAKE_STATUSES.filter(
+        (to) => changeStatus(from, { to, quoteSatang: 1 }).ok,
+      );
+      expect({ from, next: [...nextStatuses(from)].sort() }).toEqual({
+        from,
+        next: [...accepted].sort(),
+      });
+    }
+  });
+
+  it('offers a revised quote and nothing after an ending', () => {
+    expect(nextStatuses('quoted')).toEqual(['won', 'quoted', 'lost', 'withdrawn']);
+    expect(nextStatuses('won')).toEqual([]);
   });
 });

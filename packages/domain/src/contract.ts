@@ -56,6 +56,7 @@ export {
   MAX_QUOTE_SATANG,
   changeStatus,
   isFinalStatus,
+  nextStatuses,
   type IntakeStatus,
   type StatusChange,
 } from './domain/lifecycle.js';

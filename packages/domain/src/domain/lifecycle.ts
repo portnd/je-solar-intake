@@ -35,6 +35,14 @@ export function isFinalStatus(status: IntakeStatus): boolean {
   return NEXT[status].length === 0;
 }
 
+/**
+ * Where a survey may move from `from`, in lifecycle order. The staff pages offer exactly these, so
+ * the form never shows a move `changeStatus` would refuse.
+ */
+export function nextStatuses(from: IntakeStatus): readonly IntakeStatus[] {
+  return NEXT[from];
+}
+
 export interface StatusChange {
   readonly to: IntakeStatus;
   /** Required when moving to `quoted` (a revised quote moves `quoted` → `quoted`). */
