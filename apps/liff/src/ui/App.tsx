@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { loginReturnUrl } from '../domain/source.ts';
 import type { SurveyConfig } from '../domain/survey.ts';
 import type { ApiFailure, SurveyApi } from '../infrastructure/api-client.ts';
 import type { LocatePosition } from '../infrastructure/geolocation.ts';
@@ -58,7 +59,7 @@ export function App({ liff, api, locate, source, currentUrl, reload, copy }: App
         if (!active) return;
         if (!liff.isLoggedIn() && !liff.isInClient()) {
           setBoot('redirecting');
-          liff.login();
+          liff.login(loginReturnUrl(currentUrl(), source()));
           return;
         }
         setBoot('ready');
@@ -73,12 +74,12 @@ export function App({ liff, api, locate, source, currentUrl, reload, copy }: App
     return () => {
       active = false;
     };
-  }, [liff, fetchConfig]);
+  }, [liff, fetchConfig, currentUrl, source]);
 
   const relogin = useCallback(() => {
     setBoot('redirecting');
-    liff.login(currentUrl());
-  }, [liff, currentUrl]);
+    liff.login(loginReturnUrl(currentUrl(), source()));
+  }, [liff, currentUrl, source]);
 
   if (boot === 'redirecting') {
     return (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sourceFromSearch } from './source.ts';
+import { loginReturnUrl, sourceFromSearch } from './source.ts';
 
 describe('sourceFromSearch', () => {
   it('reads ?src= directly', () => {
@@ -28,5 +28,23 @@ describe('sourceFromSearch', () => {
 
   it('prefers a direct src over liff.state', () => {
     expect(sourceFromSearch('?src=direct&liff.state=%3Fsrc%3Dstate')).toBe('direct');
+  });
+});
+
+describe('loginReturnUrl', () => {
+  it('returns to the page with only the source in the query', () => {
+    expect(loginReturnUrl('https://survey.example/?liff.state=%3Fsrc%3Drichmenu', 'richmenu')).toBe(
+      'https://survey.example/?src=richmenu',
+    );
+    expect(loginReturnUrl('https://survey.example/form?code=abc&state=x#top', 'poster')).toBe(
+      'https://survey.example/form?src=poster',
+    );
+  });
+
+  it('drops the query when there is no valid source', () => {
+    expect(loginReturnUrl('https://survey.example/?code=abc', null)).toBe(
+      'https://survey.example/',
+    );
+    expect(loginReturnUrl('https://survey.example/', 'Rich Menu')).toBe('https://survey.example/');
   });
 });
