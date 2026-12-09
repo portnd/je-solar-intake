@@ -4,7 +4,6 @@ import type {
   ElectricalPhase,
   PlannedLoad,
   RoofType,
-  SurveyWindow,
 } from '@je-solar/domain/contract';
 
 /**
@@ -47,9 +46,4 @@ export const BATTERY_LABELS: Readonly<Record<BatteryInterest, string>> = {
   yes: 'สนใจแบตเตอรี่',
   no: 'ไม่สนใจ',
   unsure: 'ไม่แน่ใจ',
-};
-
-export const WINDOW_LABELS: Readonly<Record<SurveyWindow, string>> = {
-  morning: 'ช่วงเช้า',
-  afternoon: 'ช่วงบ่าย',
 };

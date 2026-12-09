@@ -91,7 +91,6 @@ export function handleMockRequest(request: MockRequest, options: MockOptions): M
       peaLookupEnabled: false,
       estimatorAvailable: options.estimatorAvailable,
       today: options.today,
-      maxSurveySlots: 3,
       maxSurveyDaysAhead: 60,
       business: { name: 'JE Solar', phone: '0935982979' },
     });

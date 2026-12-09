@@ -26,7 +26,6 @@ import { HouseholdStep } from './steps/HouseholdStep.tsx';
 import type { Basemap } from './map/basemaps.ts';
 import { LocationStep } from './steps/LocationStep.tsx';
 import { RoofStep } from './steps/RoofStep.tsx';
-import { ScheduleStep } from './steps/ScheduleStep.tsx';
 import { UsageStep } from './steps/UsageStep.tsx';
 import type { StepProps } from './steps/step-props.ts';
 
@@ -37,7 +36,6 @@ export const STEP_LABELS: Readonly<Record<Step, string>> = {
   usage: 'การใช้ไฟ',
   household: 'แผนในบ้าน',
   estimate: 'ราคาเบื้องต้น',
-  schedule: 'วันนัดสำรวจ',
   confirm: 'ตรวจสอบและส่ง',
 };
 
@@ -189,7 +187,6 @@ export function Wizard({
         delivery={state.submission.delivery}
         inClient={liff.isInClient()}
         billPhoto={state.draft.usageKind === 'bill_photo'}
-        wantsVisit={state.draft.wantsVisit}
         close={() => {
           liff.closeWindow();
         }}
@@ -207,7 +204,7 @@ export function Wizard({
       dispatch({ type: 'update', patch });
     },
     next: () => {
-      dispatch({ type: 'next', config });
+      dispatch({ type: 'next' });
       revealFirstError();
     },
     back: () => {
@@ -233,17 +230,17 @@ export function Wizard({
           progress={common.progress}
           estimate={estimate}
           back={common.back}
-          choose={(wantsVisit) => {
-            dispatch({ type: 'update', patch: { wantsVisit } });
-            dispatch({ type: 'next', config });
+          next={common.next}
+          note={state.draft.note}
+          noteError={state.errors.note}
+          onNoteChange={(note) => {
+            dispatch({ type: 'update', patch: { note } });
           }}
           retry={() => {
             if (request !== null && requestKey !== null) void loadEstimate(request, requestKey);
           }}
         />
       );
-    case 'schedule':
-      return <ScheduleStep {...common} />;
     case 'confirm':
       if (built?.ok !== true) {
         return (

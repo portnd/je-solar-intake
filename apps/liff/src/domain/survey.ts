@@ -8,7 +8,6 @@ export interface SurveyConfig {
   readonly estimatorAvailable: boolean;
   /** Today's Bangkok calendar date, `YYYY-MM-DD`. */
   readonly today: string;
-  readonly maxSurveySlots: number;
   readonly maxSurveyDaysAhead: number;
   readonly business: { readonly name: string; readonly phone: string };
 }
