@@ -13,6 +13,16 @@ survey.je.co.th, jesurvey.how.co.th {
 	}
 }
 
+# The staff pages (ADR 0003). Needs the A record `staff.survey` in the je.co.th zone.
+staff.survey.je.co.th {
+	encode zstd gzip
+	reverse_proxy je-solar-staff:8080
+	header {
+		Strict-Transport-Security "max-age=63072000"
+		-Server
+	}
+}
+
 api.survey.je.co.th, api.jesurvey.how.co.th {
 	reverse_proxy je-solar-api:8080
 	header -Server

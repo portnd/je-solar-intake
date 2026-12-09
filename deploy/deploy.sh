@@ -15,13 +15,13 @@ if [[ "$(stat -c %a .env)" != "600" ]]; then echo ".env must be mode 600" >&2; e
 set -a; . ./.env; set +a
 
 echo "building ${IMAGE_TAG}"
-docker compose build --pull migrate api liff
+docker compose build --pull migrate api liff staff
 
 docker compose up -d --wait db
 docker compose run --rm migrate
 docker compose exec -T db psql -q -v ON_ERROR_STOP=1 -U je_owner -d je_solar \
   -v app_password="${APP_DB_PASSWORD}" < ensure-app-role.sql
-docker compose up -d --wait api liff
+docker compose up -d --wait api liff staff
 
 echo "deployed ${IMAGE_TAG}"
 docker compose ps

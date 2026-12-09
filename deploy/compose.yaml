@@ -1,6 +1,7 @@
 # JE Solar site-survey app on the stage 0 server (docs/adr/0001 §12, deploy/README.md).
-# Its own Compose project: own database and volume; only the API and the LIFF page join the shared
-# Caddy network, under the je-solar-* aliases. Run from this directory with the .env beside it.
+# Its own Compose project: own database and volume; only the API, the LIFF page and the staff pages
+# join the shared Caddy network, under the je-solar-* aliases. Run from this directory with the .env
+# beside it.
 name: je-solar-intake
 
 x-hardening: &hardening
@@ -72,7 +73,8 @@ services:
       LOG_LEVEL: info
       DATABASE_URL: postgres://je_app_login:${APP_DB_PASSWORD:?set in .env}@db:5432/je_solar
       LINE_LOGIN_CHANNEL_ID: ${LINE_LOGIN_CHANNEL_ID:?set in .env}
-      CORS_ORIGINS: ${SURVEY_ORIGINS:-https://survey.je.co.th}
+      # The customer page and the staff pages (ADR 0003), each on its own origin.
+      CORS_ORIGINS: ${SURVEY_ORIGINS:-https://survey.je.co.th,https://staff.survey.je.co.th}
       SEAL_KEYS: ${SEAL_KEYS:?set in .env}
       HMAC_KEY: ${HMAC_KEY:?set in .env}
       TRUST_PROXY_HOPS: '1'
@@ -96,6 +98,21 @@ services:
     tmpfs: [/tmp]
     networks:
       edge: { aliases: [je-solar-liff] }
+    mem_limit: 64m
+
+  # The staff pages (ADR 0003): a second LIFF app on the same LINE Login channel, own origin.
+  staff:
+    image: je-solar-staff:${IMAGE_TAG}
+    build:
+      context: ..
+      dockerfile: apps/staff/Dockerfile
+      args:
+        VITE_LIFF_ID: ${STAFF_LIFF_ID:?set in .env}
+        VITE_API_BASE_URL: ${API_ORIGIN:-https://api.survey.je.co.th}
+    <<: *hardening
+    tmpfs: [/tmp]
+    networks:
+      edge: { aliases: [je-solar-staff] }
     mem_limit: 64m
 
 volumes:
