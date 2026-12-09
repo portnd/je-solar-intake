@@ -4,10 +4,11 @@ A decision that shapes the system, or departs from [the engineering standards](.
 gets an ADR. Copy [the template](0000-template.md), take the next number, and keep the status
 current.
 
-| ADR                                          | Title                                                                       | Status   |
-| -------------------------------------------- | --------------------------------------------------------------------------- | -------- |
-| [0001](0001-je-solar-site-survey-app.md)     | JE Solar site-survey app: a standalone app JE owns, opened from its LINE OA | Accepted |
-| [0002](0002-liff-app-static-vite-leaflet.md) | The LIFF app: a static Vite + React page with Leaflet and OpenStreetMap     | Proposed |
+| ADR                                           | Title                                                                             | Status   |
+| --------------------------------------------- | --------------------------------------------------------------------------------- | -------- |
+| [0001](0001-je-solar-site-survey-app.md)      | JE Solar site-survey app: a standalone app JE owns, opened from its LINE OA       | Accepted |
+| [0002](0002-liff-app-static-vite-leaflet.md)  | The LIFF app: a static Vite + React page with Leaflet and OpenStreetMap           | Proposed |
+| [0003](0003-staff-pages-sign-in-and-roles.md) | Staff pages: LINE sign-in through a second LIFF app, enrolment by code, two roles | Accepted |
 
 ## Open items (TO VERIFY)
 

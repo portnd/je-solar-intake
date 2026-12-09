@@ -61,6 +61,16 @@ export {
 } from './domain/lifecycle.js';
 export { normaliseReferenceCode } from './domain/reference.js';
 export {
+  MAX_STAFF_LABEL_CHARS,
+  STAFF_ROLES,
+  enrolmentCodeFor,
+  hasRole,
+  parseEnrolmentCode,
+  parseStaffLabel,
+  parseStaffRole,
+  type StaffRole,
+} from './domain/staff.js';
+export {
   MAX_MONTHLY_KWH,
   MAX_TARIFF_TIERS,
   kwhForBill,

@@ -15,20 +15,31 @@ import {
   validatorCompiler,
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
+import { hasRole, type StaffRole } from '@je-solar/domain';
 import type { IdTokenVerifier, VerifiedCustomer } from '../../application/ports.js';
+import type { StaffActor } from '../../application/staff-ports.js';
+import type { StaffService } from '../../application/staff-service.js';
 import type { SurveyService } from '../../application/survey-service.js';
 import { mapError } from './problem.js';
 import { requestIdGenerator } from './request-id.js';
 import { healthRoutes, type ReadinessProbe } from './routes/health.js';
+import { staffRoutes } from './routes/staff.js';
 import { DEFAULT_SURVEY_LIMITS, surveyRoutes, type SurveyRouteLimits } from './routes/survey.js';
 
 declare module 'fastify' {
   interface FastifyContextConfig {
     /** Every route declares who may call it; the app refuses to start otherwise. */
-    auth?: 'public' | 'customer';
+    auth?: 'public' | 'customer' | 'staff';
+    /** Staff routes: the role needed (default `viewer`). */
+    role?: StaffRole;
+    /** The one staff route a signed-in person who is not staff may call (ADR 0003 §2). */
+    staffEntry?: true;
   }
   interface FastifyRequest {
     customer?: VerifiedCustomer;
+    staff?: StaffActor;
+    /** On the staff entry route: the verified LINE user, staff or not. */
+    lineUser?: VerifiedCustomer;
   }
 }
 
@@ -37,6 +48,7 @@ export interface ApiDependencies {
   readonly ids: IdGenerator;
   readonly verifier: IdTokenVerifier;
   readonly survey: SurveyService;
+  readonly staff: StaffService;
   readonly readiness: ReadinessProbe;
   readonly corsOrigins: readonly string[];
   readonly trustProxyHops: number;
@@ -73,6 +85,8 @@ export async function buildApp(deps: ApiDependencies): Promise<ApiServer> {
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
   app.decorateRequest('customer', undefined);
+  app.decorateRequest('staff', undefined);
+  app.decorateRequest('lineUser', undefined);
 
   app.addHook('onRequest', (request, reply, done) => {
     void reply.header('x-request-id', request.id);
@@ -111,9 +125,10 @@ export async function buildApp(deps: ApiDependencies): Promise<ApiServer> {
     }
   });
 
-  // Customer routes: the LIFF ID token is checked before the body is even parsed.
+  // Customer and staff routes: the LIFF ID token is checked before the body is even parsed.
   app.addHook('onRequest', async (request) => {
-    if (request.routeOptions.config.auth !== 'customer') return;
+    const { auth, role, staffEntry } = request.routeOptions.config;
+    if (auth !== 'customer' && auth !== 'staff') return;
     const token = BEARER.exec(request.headers.authorization ?? '')?.[1];
     // nosemgrep: ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack -- checks presence, not a secret; LINE verifies the token
     if (token === undefined) {
@@ -121,7 +136,28 @@ export async function buildApp(deps: ApiDependencies): Promise<ApiServer> {
     }
     const verified = await deps.verifier.verify(token);
     if (!verified.ok) throw verified.error;
-    request.customer = verified.value;
+    if (auth === 'customer') {
+      request.customer = verified.value;
+      return;
+    }
+    // The staff entry route answers anyone LINE vouches for (with their enrolment code).
+    if (staffEntry === true) {
+      request.lineUser = verified.value;
+      return;
+    }
+    // Staff: the allowlist decides, and the route's role is checked here, before any handler.
+    const signedIn = await deps.staff.signIn(verified.value);
+    if (signedIn.kind !== 'staff') {
+      throw new AppError('FORBIDDEN', 'Not on the staff list', {
+        details: { reason: 'not_staff' },
+      });
+    }
+    if (!hasRole(signedIn.actor.role, role ?? 'viewer')) {
+      throw new AppError('FORBIDDEN', 'Role too low', {
+        details: { reason: `needs_${role ?? 'viewer'}` },
+      });
+    }
+    request.staff = signedIn.actor;
   });
 
   app.addHook('onSend', (_request, reply, payload, done) => {
@@ -151,5 +187,6 @@ export async function buildApp(deps: ApiDependencies): Promise<ApiServer> {
     survey: deps.survey,
     limits: deps.surveyLimits ?? DEFAULT_SURVEY_LIMITS,
   });
+  await app.register(staffRoutes, { staff: deps.staff });
   return app;
 }

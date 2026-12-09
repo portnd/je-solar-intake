@@ -2,9 +2,11 @@ import {
   BATTERY_INTEREST,
   DAYTIME_USE,
   ELECTRICAL_PHASES,
+  INTAKE_STATUSES,
   MAX_SURVEY_SLOTS,
   PLANNED_LOADS,
   ROOF_TYPES,
+  STAFF_ROLES,
   SURVEY_WINDOWS,
   SYSTEM_TYPES,
 } from '@je-solar/domain';
@@ -87,4 +89,94 @@ export const estimateResponse = z.object({ estimate: surveyEstimate });
 export const intakeResponse = z.object({
   referenceCode: z.string(),
   estimate: surveyEstimate,
+});
+
+// ---- staff (ADR 0003) ------------------------------------------------------------------------
+
+const iso = z.string();
+const status = z.enum(INTAKE_STATUSES);
+const role = z.enum(STAFF_ROLES);
+
+export const staffMeResponse = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('staff'), id: z.string(), label: z.string(), role }),
+  z.object({ kind: z.literal('not_staff'), enrolmentCode: z.string() }),
+]);
+
+export const staffIntakeListQuery = z.strictObject({
+  status: z.string().max(40).optional(),
+  before: z.string().max(40).optional(),
+});
+
+const intakeSummary = {
+  referenceCode: z.string(),
+  createdAt: iso,
+  status,
+  usageKind: z.string(),
+  billAmountSatang: z.number().int().nullable(),
+  roofType: z.string(),
+  estimate: surveyEstimate,
+  source: z.string().nullable(),
+  quoteSatang: z.number().int().nullable(),
+};
+
+export const staffIntakeListResponse = z.object({
+  items: z.array(z.object(intakeSummary)),
+  nextCursor: z.string().nullable(),
+});
+
+export const staffIntakeDetailResponse = z.object({
+  ...intakeSummary,
+  location: z.object({ lat: z.number(), lng: z.number() }),
+  addressNote: z.string().nullable(),
+  daytimeUse: z.string(),
+  plannedLoads: z.array(z.string()),
+  batteryInterest: z.string(),
+  phase: z.string(),
+  customerNote: z.string().nullable(),
+  staffNote: z.string().nullable(),
+  consentVersion: z.string(),
+  statusChangedAt: iso.nullable(),
+  statusChangedBy: z.string().nullable(),
+  history: z.array(
+    z.object({
+      at: iso,
+      action: z.string(),
+      by: z.string().nullable(),
+      from: status.nullable(),
+      to: status.nullable(),
+    }),
+  ),
+});
+
+export const staffReferenceParams = z.strictObject({ reference: z.string().max(20) });
+
+export const staffStatusBody = z.strictObject({
+  status: z.string().max(40),
+  quoteSatang: z.number().int().nullable().optional(),
+  note: z.string().max(4_000).nullable().optional(),
+});
+
+const staffMember = z.object({
+  id: z.string(),
+  label: z.string(),
+  role,
+  active: z.boolean(),
+  createdAt: iso,
+});
+
+export const staffMemberListResponse = z.object({ members: z.array(staffMember) });
+export const staffMemberResponse = staffMember;
+
+export const staffAddBody = z.strictObject({
+  code: z.string().max(100),
+  label: z.string().max(200),
+  role: z.string().max(20),
+});
+
+export const staffMemberParams = z.strictObject({ id: z.string().max(40) });
+
+export const staffUpdateBody = z.strictObject({
+  label: z.string().max(200).optional(),
+  role: z.string().max(20).optional(),
+  active: z.boolean().optional(),
 });

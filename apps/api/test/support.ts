@@ -1,13 +1,24 @@
 import { randomBytes } from 'node:crypto';
-import { createDatabase, type Database } from '@je-solar/db';
+import {
+  CORE_MIGRATIONS_DIRECTORY,
+  createDatabase,
+  loadMigrations,
+  runMigrations,
+  type Database,
+} from '@je-solar/db';
 import { withClient, type ProvidedPostgres } from '@je-solar/db/testing';
 import type { EstimatorSettings } from '@je-solar/domain';
 import { AppError, err, ok, uuidV7Generator, type Clock, type IdGenerator } from '@je-solar/kernel';
 import { createLogger, type Logger } from '@je-solar/observability';
 import { inject } from 'vitest';
 import type { ActiveSettings, IdTokenVerifier, SettingsReader } from '../src/application/ports.js';
+import { StaffService } from '../src/application/staff-service.js';
 import { SurveyService } from '../src/application/survey-service.js';
 import { AesGcmSealer } from '../src/infrastructure/aes-gcm-sealer.js';
+import {
+  PostgresIntakeReview,
+  PostgresStaffDirectory,
+} from '../src/infrastructure/postgres-staff-store.js';
 import { PostgresIntakeStore } from '../src/infrastructure/postgres-survey-store.js';
 import { buildApp, type ApiServer } from '../src/interface/http/app.js';
 
@@ -85,6 +96,53 @@ export function appDatabase(): Database {
   });
 }
 
+export interface IsolatedDatabase {
+  readonly db: Database;
+  /** Admin URL of the fresh database (for fixtures the app role may not write). */
+  readonly adminUrl: string;
+  drop(): Promise<void>;
+}
+
+/** A freshly migrated database of its own, for tests that need the whole table to themselves. */
+export async function isolatedDatabase(prefix: string): Promise<IsolatedDatabase> {
+  const name = `${prefix}_${randomBytes(6).toString('hex')}`;
+  await asAdmin((client) => client.query(`CREATE DATABASE ${name}`));
+  const admin = new URL(postgres().adminUrl);
+  admin.pathname = `/${name}`;
+  const migrations = await loadMigrations(CORE_MIGRATIONS_DIRECTORY);
+  if (!migrations.ok) throw migrations.error;
+  await withClient(admin.href, async (client) => {
+    const report = await runMigrations(client, migrations.value);
+    if (!report.ok) throw report.error;
+  });
+  const app = new URL(postgres().appUrl);
+  app.pathname = `/${name}`;
+  const db = createDatabase({
+    connectionString: app.href,
+    applicationName: `${prefix}-tests`,
+    maxConnections: 4,
+    connectionTimeoutMs: 5_000,
+    idleTimeoutMs: 1_000,
+    statementTimeoutMs: 10_000,
+    lockTimeoutMs: 2_000,
+    idleInTransactionTimeoutMs: 10_000,
+    tls: 'disabled',
+  });
+  return {
+    db,
+    adminUrl: admin.href,
+    drop: async () => {
+      await db.destroy();
+      await asAdmin((client) => client.query(`DROP DATABASE ${name} WITH (FORCE)`));
+    },
+  };
+}
+
+/** Runs `fn` as the admin against the database at `url` (an isolated one, say). */
+export function withAdmin<T>(url: string, fn: Parameters<typeof withClient<T>>[1]): Promise<T> {
+  return withClient(url, fn);
+}
+
 export function asAdmin<T>(fn: Parameters<typeof withClient<T>>[1]): Promise<T> {
   return withClient(postgres().adminUrl, fn);
 }
@@ -123,6 +181,7 @@ export interface TestApi {
   readonly app: ApiServer;
   readonly db: Database;
   readonly clock: ReturnType<typeof fixedClock>;
+  readonly staff: StaffService;
   close(): Promise<void>;
 }
 
@@ -136,9 +195,12 @@ export async function testApi(
     settings?: SettingsReader;
     surveyLimits?: { estimatePerMinute: number; intakePerMinute: number };
     readiness?: { isReady(): Promise<boolean> };
+    /** A database the caller owns (and destroys); the shared one by default. */
+    db?: Database;
   } = {},
 ): Promise<TestApi> {
-  const db = appDatabase();
+  const ownsDb = options.db === undefined;
+  const db = options.db ?? appDatabase();
   const logger = silentLogger();
   const clock = options.clock ?? fixedClock('2026-12-09T03:00:00Z');
   const ids = options.ids ?? uuidV7Generator;
@@ -153,13 +215,25 @@ export async function testApi(
     business: { name: 'JE Solar', phone: '0935982979' },
     dailyIntakeLimit: options.dailyIntakeLimit ?? 5,
   });
+  const staff = new StaffService({
+    clock,
+    ids,
+    sealer: new AesGcmSealer(SEAL_KEYS, HMAC_KEY),
+    directory: new PostgresStaffDirectory(db, uuidV7Generator),
+    review: new PostgresIntakeReview(db, uuidV7Generator),
+  });
   const app = await buildApp({
     logger,
     ids: uuidV7Generator,
     verifier: fakeVerifier,
     survey,
+    staff,
     readiness: options.readiness ?? { isReady: () => Promise.resolve(true) },
-    corsOrigins: ['https://survey.je.co.th', 'https://jesurvey.how.co.th'],
+    corsOrigins: [
+      'https://survey.je.co.th',
+      'https://jesurvey.how.co.th',
+      'https://staff.survey.je.co.th',
+    ],
     trustProxyHops: 1,
     rateLimitPerMinute: options.rateLimitPerMinute ?? 1_000,
     surveyLimits: options.surveyLimits ?? { estimatePerMinute: 1_000, intakePerMinute: 1_000 },
@@ -168,9 +242,10 @@ export async function testApi(
     app,
     db,
     clock,
+    staff,
     close: async () => {
       await app.close();
-      await db.destroy();
+      if (ownsDb) await db.destroy();
     },
   };
 }
