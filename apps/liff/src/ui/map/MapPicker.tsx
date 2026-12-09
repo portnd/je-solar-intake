@@ -1,10 +1,12 @@
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
-import { useEffect, useEffectEvent, useRef, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
+import type { Basemap } from './basemaps.ts';
 
 /**
- * A map with a pin fixed in the centre (ADR 0001 §7, Leaflet + OpenStreetMap per ADR 0002): the
- * customer drags the map until their roof is under the pin. Reports the centre after each move.
+ * A map with a pin fixed in the centre (ADR 0001 §7, Leaflet per ADR 0002): the customer drags
+ * the map until their roof is under the pin. Reports the centre after each move. With more than
+ * one basemap (satellite and streets) a button switches between them.
  */
 
 export interface MapView {
@@ -20,16 +22,24 @@ export interface MapPickerProps {
   readonly target: (MapView & { readonly seq: number }) | null;
   /** Called after the customer moves the map (not after programmatic jumps). */
   readonly onMove: (center: { readonly lat: number; readonly lng: number }) => void;
+  /** The backgrounds on offer; the first is shown first. Must not be empty. */
+  readonly basemaps: readonly Basemap[];
 }
 
-export const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-export const TILE_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+const MAX_ZOOM = 19;
 
-export function MapPicker({ initial, target, onMove }: MapPickerProps): ReactNode {
+export function MapPicker({ initial, target, onMove, basemaps }: MapPickerProps): ReactNode {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const reportMove = useEffectEvent(onMove);
+  const [shown, setShown] = useState(0);
+  const current = basemaps[shown % basemaps.length];
+  // Primitives, so a parent that rebuilds the basemaps array does not reload the tiles.
+  const tileUrl = current?.url;
+  const attribution = current?.attribution ?? '';
+  const maxNativeZoom = current?.maxNativeZoom ?? MAX_ZOOM;
+  const nextIndex = (shown + 1) % basemaps.length;
+  const next = basemaps.length > 1 ? basemaps[nextIndex] : undefined;
 
   useEffect(() => {
     const element = container.current;
@@ -39,10 +49,9 @@ export function MapPicker({ initial, target, onMove }: MapPickerProps): ReactNod
       zoom: initial.zoom,
       zoomControl: true,
       attributionControl: true,
-      maxZoom: 19,
+      maxZoom: MAX_ZOOM,
       minZoom: 5,
     });
-    L.tileLayer(TILE_URL, { maxZoom: 19, attribution: TILE_ATTRIBUTION }).addTo(instance);
     // A drag or a zoom means the customer placed the pin. Plain 'moveend' would also fire when
     // the map first sizes itself, which would accept the default centre without a choice.
     instance.on('dragend zoomend', () => {
@@ -62,6 +71,17 @@ export function MapPicker({ initial, target, onMove }: MapPickerProps): ReactNod
     // The map is created once; later `initial` values are ignored on purpose.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    const instance = map.current;
+    if (instance === null || tileUrl === undefined) return undefined;
+    const layer = L.tileLayer(tileUrl, { maxZoom: MAX_ZOOM, maxNativeZoom, attribution }).addTo(
+      instance,
+    );
+    return () => {
+      layer.remove();
+    };
+  }, [tileUrl, attribution, maxNativeZoom]);
 
   useEffect(() => {
     if (target === null) return;
@@ -86,6 +106,17 @@ export function MapPicker({ initial, target, onMove }: MapPickerProps): ReactNod
         </svg>
       </div>
       <div className="map__shadow" aria-hidden="true" />
+      {next === undefined ? null : (
+        <button
+          type="button"
+          className="map__switch"
+          onClick={() => {
+            setShown(nextIndex);
+          }}
+        >
+          {next.label}
+        </button>
+      )}
     </div>
   );
 }

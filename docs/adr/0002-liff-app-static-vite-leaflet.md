@@ -29,8 +29,16 @@ The page has no server-side work: it calls the survey API from the browser with 
    no Tailwind (plain CSS with custom properties), no server runtime.
 2. **Map.** Leaflet with OpenStreetMap's standard tiles (`tile.openstreetmap.org`), attribution
    shown. A fixed centre pin as in ADR 0001 §7; the customer drags or zooms the map, or uses the
-   phone's position. No satellite imagery and no address search in v1. Leaflet loads only on the
-   location step.
+   phone's position. No address search in v1. Leaflet loads only on the location step.
+   _Amended 2026-12-09 (founder): customers could not tell which roof was theirs on a street map,
+   so the map now opens on satellite imagery (Esri World Imagery from
+   `ibasemaps-api.arcgis.com`, "Powered by Esri" attribution) with a button to switch to the
+   OpenStreetMap street map. The imagery key comes from a free ArcGIS Location Platform account
+   with no payment method, so going past the free tier (2M tiles a month) stops the tiles instead
+   of billing. The key is public by design (it is in the page): basemap privilege only, referrers
+   limited to the survey hosts, one-year expiry (renew it, then redeploy). It is the optional
+   `VITE_IMAGERY_KEY` build arg (`IMAGERY_API_KEY` in `deploy/.env`); without it the page shows
+   the street map only. `img-src` adds `https://ibasemaps-api.arcgis.com`._
 3. **Fonts.** IBM Plex Sans Thai, self-hosted from `@fontsource`, with Thai system fonts as
    fallback. No font CDN.
 4. **LIFF SDK.** The pluggable build (`@line/liff/core` plus only the modules called), which keeps
@@ -81,8 +89,8 @@ The page has no server-side work: it calls the survey API from the browser with 
 
 ### Negative
 
-- Street map only: a customer in a new estate may find their house harder to place. The optional
-  address note and the engineer's reply in the chat cover the gap.
+- Satellite imagery depends on Esri's free tier and on a key that expires yearly; when either
+  lapses the satellite layer goes blank and the customer can still switch to the street map.
 - OpenStreetMap's tile servers are a free community service with a usage policy (no heavy use;
   valid referrer). Survey volume is far below it. **TO VERIFY** (owner: Claude, before go-live):
   re-read the tile usage policy; a self-hosted tile cache is the fallback.

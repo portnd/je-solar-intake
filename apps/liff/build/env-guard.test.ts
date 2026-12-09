@@ -17,6 +17,15 @@ describe('checkBuildEnv', () => {
     }).toThrow(/Refusing to build/u);
   });
 
+  it('accepts an imagery key and refuses a malformed one', () => {
+    expect(() => {
+      checkBuildEnv({ ...ENV, VITE_IMAGERY_KEY: 'AAPTxy.Z_abc-0123456789abcdefghij' });
+    }).not.toThrow();
+    expect(() => {
+      checkBuildEnv({ ...ENV, VITE_IMAGERY_KEY: 'not a key' });
+    }).toThrow(/VITE_IMAGERY_KEY/u);
+  });
+
   it('allows a mock build without an API URL (local CSP preview)', () => {
     expect(() => {
       checkBuildEnv({ VITE_LIFF_MOCK: '1' });

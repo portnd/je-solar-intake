@@ -1,4 +1,4 @@
-import { isApiOrigin, LIFF_ID, type AppEnv } from '../src/config.ts';
+import { IMAGERY_KEY, isApiOrigin, LIFF_ID, type AppEnv } from '../src/config.ts';
 
 /**
  * Build-time check of the Vite env (vite.config.ts runs it for `vite build`). The LIFF mock can
@@ -9,6 +9,10 @@ import { isApiOrigin, LIFF_ID, type AppEnv } from '../src/config.ts';
 export function checkBuildEnv(env: AppEnv): void {
   const mock = env.VITE_LIFF_MOCK ?? '';
   const apiBaseUrl = env.VITE_API_BASE_URL ?? '';
+  const imageryKey = env.VITE_IMAGERY_KEY ?? '';
+  if (imageryKey !== '' && !IMAGERY_KEY.test(imageryKey)) {
+    throw new Error('VITE_IMAGERY_KEY is malformed (expected an ArcGIS API key, or unset).');
+  }
   if (mock !== '') {
     if (mock !== '1') throw new Error('VITE_LIFF_MOCK must be "1" or unset.');
     if (apiBaseUrl !== '') {

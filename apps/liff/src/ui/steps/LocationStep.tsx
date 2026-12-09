@@ -5,6 +5,7 @@ import type { LocatePosition } from '../../infrastructure/geolocation.ts';
 import { Button, FieldError, StepActions, TextAreaField } from '../components/controls.tsx';
 import { LocateIcon } from '../components/icons.tsx';
 import { Screen } from '../components/Layout.tsx';
+import type { Basemap } from '../map/basemaps.ts';
 import type { MapView } from '../map/MapPicker.tsx';
 import type { StepProps } from './step-props.ts';
 
@@ -45,7 +46,11 @@ export function LocationStep({
   next,
   back,
   locate,
-}: StepProps & { readonly locate: LocatePosition }): ReactNode {
+  basemaps,
+}: StepProps & {
+  readonly locate: LocatePosition;
+  readonly basemaps: readonly Basemap[];
+}): ReactNode {
   const id = useId();
   const [initial] = useState<MapView>(() =>
     draft.location === null ? DEFAULT_VIEW : { ...draft.location, zoom: HOUSE_ZOOM },
@@ -86,6 +91,7 @@ export function LocationStep({
         fallback={<div className="map map--loading" aria-busy="true" aria-label="กำลังโหลดแผนที่" />}
       >
         <MapPicker
+          basemaps={basemaps}
           initial={initial}
           target={target}
           onMove={(center) => {

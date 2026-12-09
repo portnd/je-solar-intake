@@ -91,6 +91,7 @@ services:
       args:
         VITE_LIFF_ID: ${LIFF_ID:?set in .env}
         VITE_API_BASE_URL: ${API_ORIGIN:-https://api.survey.je.co.th}
+        VITE_IMAGERY_KEY: ${IMAGERY_API_KEY:-}
     <<: *hardening
     tmpfs: [/tmp]
     networks:
