@@ -63,6 +63,7 @@ interface IntakeOverrides {
   readonly status?: string;
   readonly quote_satang?: number | null;
   readonly reference_code?: string;
+  readonly consent_version?: string;
 }
 
 async function insertIntake(overrides: IntakeOverrides = {}): Promise<string> {
@@ -75,6 +76,7 @@ async function insertIntake(overrides: IntakeOverrides = {}): Promise<string> {
     status: 'new',
     quote_satang: null,
     reference_code: referenceCode(),
+    consent_version: '2026-12-09',
     ...overrides,
   };
   await asApp((c) =>
@@ -85,7 +87,7 @@ async function insertIntake(overrides: IntakeOverrides = {}): Promise<string> {
          usage_lookup_id, consent_version, consented_at, estimate, status, quote_satang,
          status_changed_by, status_changed_at, created_at)
        VALUES ($1, $2, 'k1', $3, $4, $5, 99.542938, 'metal_sheet', 'some', 'unsure', 'single',
-         $6, $7, $8, '2026-12-09', now(), '{"kind":"unavailable"}', $9, $10, NULL, NULL, now())`,
+         $6, $7, $8, $11, now(), '{"kind":"unavailable"}', $9, $10, NULL, NULL, now())`,
       [
         intakeId,
         row.reference_code,
@@ -97,6 +99,7 @@ async function insertIntake(overrides: IntakeOverrides = {}): Promise<string> {
         row.usage_lookup_id,
         row.status,
         row.quote_satang,
+        row.consent_version,
       ],
     ),
   );
@@ -262,6 +265,14 @@ describe('append-only tables', () => {
 });
 
 describe('intake constraints', () => {
+  it('takes a consent version as a date with an optional same-day revision', async () => {
+    await insertIntake({ consent_version: '2026-12-09.2' });
+    await insertIntake({ consent_version: '2026-12-09.10' });
+    for (const version of ['2026-12-09.1', '2026-12-09.', '2026-12-09.x', 'v2', '2026-12-9']) {
+      expect(await failure(() => insertIntake({ consent_version: version }))).toBe(CHECK);
+    }
+  });
+
   it('ties the bill amount and the lookup to the usage kind', async () => {
     expect(await failure(() => insertIntake({ bill_amount_satang: null }))).toBe(CHECK);
     expect(

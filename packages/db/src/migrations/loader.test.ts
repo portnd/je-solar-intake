@@ -47,6 +47,8 @@ describe('loadMigrations', () => {
       'survey_foundation',
       'usage_kind_bill_photo',
       'validate_usage_kind',
+      'consent_version_revision',
+      'validate_consent_version',
     ]);
   });
 });
