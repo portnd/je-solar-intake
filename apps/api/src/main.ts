@@ -3,10 +3,15 @@ import { loadConfig, readProcessEnvironment } from '@je-solar/config';
 import { createDatabase, isDatabaseReachable } from '@je-solar/db';
 import { systemClock, uuidV7Generator } from '@je-solar/kernel';
 import { createLogger } from '@je-solar/observability';
+import { StaffService } from './application/staff-service.js';
 import { SurveyService } from './application/survey-service.js';
 import { apiConfigSchema } from './config.js';
 import { AesGcmSealer } from './infrastructure/aes-gcm-sealer.js';
 import { LineIdTokenVerifier } from './infrastructure/line-id-token-verifier.js';
+import {
+  PostgresIntakeReview,
+  PostgresStaffDirectory,
+} from './infrastructure/postgres-staff-store.js';
 import {
   PostgresIntakeStore,
   PostgresSettingsReader,
@@ -56,6 +61,14 @@ async function main(): Promise<void> {
     dailyIntakeLimit: c.DAILY_INTAKE_LIMIT,
   });
 
+  const staff = new StaffService({
+    clock: systemClock,
+    ids: uuidV7Generator,
+    sealer,
+    directory: new PostgresStaffDirectory(db, uuidV7Generator),
+    review: new PostgresIntakeReview(db, uuidV7Generator),
+  });
+
   const app = await buildApp({
     logger,
     ids: uuidV7Generator,
@@ -65,6 +78,7 @@ async function main(): Promise<void> {
       clock: systemClock,
     }),
     survey,
+    staff,
     readiness: { isReady: () => isDatabaseReachable(db) },
     corsOrigins: c.CORS_ORIGINS.map((origin) => origin.origin),
     trustProxyHops: c.TRUST_PROXY_HOPS,

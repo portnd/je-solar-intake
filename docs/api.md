@@ -117,3 +117,64 @@ Token required. Stores the survey and returns its reference code.
 Response `201`: `{ "referenceCode": "JE-7K3QX", "estimate": <Estimate> }`.
 
 A customer may submit at most 5 surveys a day.
+
+# Staff API v1 (ADR 0003, used by the staff pages)
+
+- **Sign-in.** Every route needs `Authorization: Bearer <LIFF ID token>` from the staff LIFF app,
+  verified like the customer token.
+- **Allowlist.** The caller must be an active row in `survey.staff`. Otherwise every route except
+  `/v1/staff/me` answers `403` with `details.reason` `not_staff`.
+- **Roles.** `viewer` reads. `manager` also changes status and staff. A lower role gets `403` with
+  `details.reason` `needs_manager`.
+
+## GET /v1/staff/me
+
+The signed-in person:
+
+- `{ "kind": "staff", "id", "label", "role" }`, or
+- `{ "kind": "not_staff", "enrolmentCode" }`. The code is 43 base64url characters, sent to a
+  manager to be added.
+
+## GET /v1/staff/intakes?status=&before= (viewer)
+
+Newest first, 50 a page.
+
+- `status` is optional, one of the lifecycle statuses. `before` is the previous page's
+  `nextCursor`.
+- **Response:** `{ "items": [<summary>], "nextCursor": string | null }`.
+- A summary has `referenceCode`, `createdAt`, `status`, `usageKind`, `billAmountSatang`,
+  `roofType`, `estimate`, `source` and `quoteSatang`. It never has the location, notes or
+  identifiers.
+
+## GET /v1/staff/intakes/:reference (viewer)
+
+The summary plus:
+
+- `location`, `addressNote`, `daytimeUse`, `plannedLoads`, `batteryInterest`, `phase`;
+- `customerNote`, `staffNote`, `consentVersion`;
+- `statusChangedAt` and `statusChangedBy` (the label);
+- `history`: `[{ at, action, by, from, to }]`.
+
+Each read writes `intake.viewed`. An unknown or malformed reference is `404`.
+
+## POST /v1/staff/intakes/:reference/status (manager)
+
+- **Body:** `{ "status", "quoteSatang"?, "note"? }`.
+- **Moves** follow the domain lifecycle. `quoted` needs `quoteSatang`. `won`, `lost` and
+  `withdrawn` are final.
+- **Note:** a missing `note` leaves the staff note as it is. `null` or blank clears it. At most
+  2000 characters.
+- **Response:** the detail. Writes `intake.status_changed` with `from` and `to`.
+
+## Staff members (manager)
+
+- `GET /v1/staff/members` returns `{ "members": [{ id, label, role, active, createdAt }] }`.
+- `POST /v1/staff/members` with `{ code, label, role }` answers `201` with the list.
+  - The same person twice is `409` `already_staff`.
+- `POST /v1/staff/members/:id` with `{ label?, role?, active? }` answers with the member.
+  - Changing your own role or access is `403` `cannot_change_own_access`.
+  - Leaving no active manager is `409` `last_manager`.
+
+The first manager is added on the server:
+
+`docker compose run --rm api node dist/cli/add-staff-main.js --code <code> --label <name>`
