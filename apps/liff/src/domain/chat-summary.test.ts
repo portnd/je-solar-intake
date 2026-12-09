@@ -19,7 +19,7 @@ describe('buildChatSummary', () => {
     });
     expect(text).toBe(
       [
-        'ขอประเมินและนัดสำรวจหน้างานโซล่าเซลล์',
+        'ขอประเมินระบบโซล่าเซลล์',
         'รหัสอ้างอิง: JE-7K3QX',
         '',
         'ตำแหน่งบ้าน: https://maps.google.com/?q=18.338188,99.542938',
@@ -30,10 +30,6 @@ describe('buildChatSummary', () => {
         'การใช้ไฟกลางวัน: กลางวันมีคนอยู่บ้านบางส่วน',
         'แผนเพิ่มอุปกรณ์: รถยนต์ไฟฟ้า EV',
         'แบตเตอรี่: ไม่แน่ใจ',
-        '',
-        'วันที่สะดวกให้สำรวจ:',
-        '- เสาร์ 12 ธ.ค. 2569 ช่วงเช้า',
-        '- จันทร์ 14 ธ.ค. 2569 ช่วงบ่าย',
         '',
         'หมายเหตุ: โทรก่อน',
         '',
@@ -65,31 +61,18 @@ describe('buildChatSummary', () => {
       estimate: { kind: 'unavailable', reason: 'no_usage' },
     });
     expect(photo).toContain('ค่าไฟต่อเดือน: จะส่งรูปบิลค่าไฟในแชตนี้');
-    const estimateOnly = buildChatSummary({
-      referenceCode: 'JE-7K3QX',
-      body: body({ surveySlots: [] }),
-      estimate: null,
-    });
-    expect(estimateOnly.split('\n')[0]).toBe('ขอประเมินระบบโซล่าเซลล์');
-    expect(estimateOnly).toContain('นัดสำรวจหน้างาน: ยังไม่นัด ขอผลประเมินในแชตก่อน');
-    expect(estimateOnly).not.toContain('วันที่สะดวกให้สำรวจ');
+    // No visit is booked from the app, so the message never talks about one.
+    expect(text).not.toContain('นัดสำรวจ');
     expect(text).toContain('แผนเพิ่มอุปกรณ์: ไม่มี');
   });
 
-  it('lists planned loads and slots in a stable order', () => {
+  it('lists planned loads in the order the customer picked them', () => {
     const text = buildChatSummary({
       referenceCode: 'JE-7K3QX',
-      body: body({
-        plannedLoads: ['ev', 'air_conditioner'],
-        surveySlots: [
-          { date: '2026-12-14', window: 'morning' },
-          { date: '2026-12-12', window: 'afternoon' },
-        ],
-      }),
+      body: body({ plannedLoads: ['ev', 'air_conditioner'] }),
       estimate: null,
     });
     expect(text).toContain('แผนเพิ่มอุปกรณ์: รถยนต์ไฟฟ้า EV, แอร์เพิ่ม');
-    expect(text.indexOf('12 ธ.ค.')).toBeLessThan(text.indexOf('14 ธ.ค.'));
   });
 
   it('never carries a LINE id, a CA number or other personal data', () => {

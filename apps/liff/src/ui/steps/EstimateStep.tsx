@@ -4,7 +4,15 @@ import { formatBahtRange, formatKw, formatPayback } from '../../domain/money.ts'
 import type { SurveyConfig } from '../../domain/survey.ts';
 import { failureText } from '../messages.ts';
 import type { EstimateState } from '../state.ts';
-import { Button, Notice, PhoneLink, Spinner } from '../components/controls.tsx';
+import { MAX_CUSTOMER_NOTE_CHARS } from '@je-solar/domain/contract';
+import {
+  Button,
+  Notice,
+  PhoneLink,
+  Spinner,
+  StepActions,
+  TextAreaField,
+} from '../components/controls.tsx';
 import { ChatIcon } from '../components/icons.tsx';
 import { Screen, type ProgressProps } from '../components/Layout.tsx';
 
@@ -80,16 +88,22 @@ export function EstimateStep({
   progress,
   estimate,
   back,
-  choose,
+  next,
   retry,
+  note,
+  noteError,
+  onNoteChange,
 }: {
   readonly config: SurveyConfig;
   readonly progress: ProgressProps | undefined;
   readonly estimate: EstimateState;
   readonly back: () => void;
-  /** Goes on: `false` sends the answers for a free estimate, `true` books a site visit first. */
-  readonly choose: (wantsVisit: boolean) => void;
+  readonly next: () => void;
   readonly retry: () => void;
+  /** The customer's optional note to the engineer, sent with the answers. */
+  readonly note: string;
+  readonly noteError: string | undefined;
+  readonly onNoteChange: (note: string) => void;
 }): ReactNode {
   let body: ReactNode;
   if (!config.estimatorAvailable) {
@@ -127,35 +141,18 @@ export function EstimateStep({
       title="ประเมินเบื้องต้น"
       lead="จากข้อมูลที่คุณตอบ"
       footer={
-        <div className="actions__stack">
-          <Button
-            onClick={() => {
-              choose(false);
-            }}
-            disabled={loading}
-            wide
-          >
-            ส่งให้วิศวกรประเมินฟรี
-          </Button>
-          <div className="actions__row">
-            <Button variant="secondary" onClick={back}>
-              <span aria-hidden="true">‹</span> ย้อนกลับ
-            </Button>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                choose(true);
-              }}
-              disabled={loading}
-              wide
-            >
-              นัดสำรวจหน้างาน
-            </Button>
-          </div>
-        </div>
+        <StepActions onBack={back} onNext={next} nextLabel="ตรวจสอบข้อมูล" nextDisabled={loading} />
       }
     >
       {body}
+      <TextAreaField
+        label="ฝากถึงวิศวกร"
+        value={note}
+        max={MAX_CUSTOMER_NOTE_CHARS}
+        placeholder="เช่น สนใจแบตเตอรี่ หรือสะดวกคุยช่วงเย็น"
+        error={noteError}
+        onChange={onNoteChange}
+      />
     </Screen>
   );
 }

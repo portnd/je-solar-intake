@@ -1,7 +1,6 @@
 import {
   MAX_ADDRESS_NOTE_CHARS,
   MAX_CUSTOMER_NOTE_CHARS,
-  MAX_SURVEY_SLOTS,
   parseIntakeSubmission,
   parseLocation,
   type BatteryInterest,
@@ -10,7 +9,6 @@ import {
   type Location,
   type PlannedLoad,
   type RoofType,
-  type SurveySlot,
 } from '@je-solar/domain/contract';
 import { parseBillBaht } from './money.ts';
 import type { EstimateRequest, IntakeBody, SurveyConfig, UsageBody } from './survey.ts';
@@ -27,7 +25,6 @@ export const STEPS = [
   'usage',
   'household',
   'estimate',
-  'schedule',
   'confirm',
 ] as const;
 export type Step = (typeof STEPS)[number];
@@ -48,12 +45,6 @@ export interface SurveyDraft {
   readonly daytimeUse: DaytimeUse | null;
   readonly plannedLoads: readonly PlannedLoad[];
   readonly batteryInterest: BatteryInterest | null;
-  /**
-   * The free estimate needs no visit (ADR 0001 §8, amended 2026-12-09). `true` once the customer
-   * asks for a site visit on the estimate step; only then is the schedule step shown and sent.
-   */
-  readonly wantsVisit: boolean;
-  readonly surveySlots: readonly SurveySlot[];
   readonly note: string;
 }
 
@@ -68,27 +59,8 @@ export const EMPTY_DRAFT: SurveyDraft = {
   daytimeUse: null,
   plannedLoads: [],
   batteryInterest: null,
-  wantsVisit: false,
-  surveySlots: [],
   note: '',
 };
-
-/** The steps this customer walks: the schedule only when they asked for a visit. */
-export function stepsFor(draft: SurveyDraft): readonly Step[] {
-  return draft.wantsVisit ? STEPS : STEPS.filter((step) => step !== 'schedule');
-}
-
-/** The step after `step` on this customer's path (the last step stays put). */
-export function stepAfter(step: Step, draft: SurveyDraft): Step {
-  const steps = stepsFor(draft);
-  return steps[steps.indexOf(step) + 1] ?? step;
-}
-
-/** The step before `step` on this customer's path (the first step stays put). */
-export function stepBefore(step: Step, draft: SurveyDraft): Step {
-  const steps = stepsFor(draft);
-  return steps[Math.max(0, steps.indexOf(step) - 1)] ?? 'consent';
-}
 
 /** Every field that can carry a message, in screen order. */
 export const FIELD_KEYS = [
@@ -102,7 +74,6 @@ export const FIELD_KEYS = [
   'daytimeUse',
   'plannedLoads',
   'batteryInterest',
-  'surveySlots',
   'note',
 ] as const;
 export type FieldKey = (typeof FIELD_KEYS)[number];
@@ -131,8 +102,7 @@ export const FIELD_STEP: Readonly<Record<FieldKey, Step>> = {
   daytimeUse: 'usage',
   plannedLoads: 'household',
   batteryInterest: 'household',
-  surveySlots: 'schedule',
-  note: 'schedule',
+  note: 'estimate',
 };
 
 export const MESSAGES = {
@@ -149,8 +119,6 @@ export const MESSAGES = {
   daytimeUse: 'กรุณาเลือกการใช้ไฟช่วงกลางวัน',
   plannedLoads: 'กรุณาตรวจสอบแผนการใช้ไฟอีกครั้ง',
   batteryInterest: 'กรุณาเลือกความสนใจแบตเตอรี่',
-  surveySlots: 'กรุณาเลือกวันและช่วงเวลาที่สะดวกอย่างน้อย 1 ช่วง',
-  surveySlotsInvalid: 'วันที่เลือกไม่อยู่ในช่วงที่นัดได้ กรุณาเลือกใหม่',
   note: `หมายเหตุยาวได้ไม่เกิน ${String(MAX_CUSTOMER_NOTE_CHARS)} ตัวอักษร`,
   consentOutdated: 'ข้อความยินยอมมีการปรับปรุง กรุณาปิดแล้วเปิดหน้านี้ใหม่',
 } as const;
@@ -163,11 +131,6 @@ export function roundCoordinate(value: number): number {
 /** Length as PostgreSQL and the domain count it: code points, after trimming. */
 export function textLength(value: string): number {
   return Array.from(value.trim()).length;
-}
-
-/** The most slots a customer may pick: the API's number, never above the contract's. */
-export function maxSlots(config: SurveyConfig): number {
-  return Math.max(1, Math.min(config.maxSurveySlots, MAX_SURVEY_SLOTS));
 }
 
 function usageErrors(draft: SurveyDraft): FieldErrors {
@@ -186,7 +149,7 @@ function usageErrors(draft: SurveyDraft): FieldErrors {
 }
 
 /** What stops the customer leaving a step; an empty object means they may go on. */
-export function validateStep(step: Step, draft: SurveyDraft, config: SurveyConfig): FieldErrors {
+export function validateStep(step: Step, draft: SurveyDraft): FieldErrors {
   const errors: FieldErrors = {};
   switch (step) {
     case 'consent':
@@ -211,14 +174,6 @@ export function validateStep(step: Step, draft: SurveyDraft, config: SurveyConfi
       if (draft.batteryInterest === null) errors.batteryInterest = MESSAGES.batteryInterest;
       break;
     case 'estimate':
-      break;
-    case 'schedule':
-      if (
-        draft.wantsVisit &&
-        (draft.surveySlots.length === 0 || draft.surveySlots.length > maxSlots(config))
-      ) {
-        errors.surveySlots = MESSAGES.surveySlots;
-      }
       if (textLength(draft.note) > MAX_CUSTOMER_NOTE_CHARS) errors.note = MESSAGES.note;
       break;
     case 'confirm':
@@ -228,8 +183,8 @@ export function validateStep(step: Step, draft: SurveyDraft, config: SurveyConfi
 }
 
 /** The first step with something missing, so a broken draft can never be submitted. */
-export function firstIncompleteStep(draft: SurveyDraft, config: SurveyConfig): Step | null {
-  return STEPS.find((step) => Object.keys(validateStep(step, draft, config)).length > 0) ?? null;
+export function firstIncompleteStep(draft: SurveyDraft): Step | null {
+  return STEPS.find((step) => Object.keys(validateStep(step, draft)).length > 0) ?? null;
 }
 
 function usageBody(draft: SurveyDraft): UsageBody | null {
@@ -270,7 +225,7 @@ export type BuildIntakeResult =
   | { readonly ok: true; readonly body: IntakeBody }
   | { readonly ok: false; readonly field: FieldKey; readonly message: string };
 
-/** Maps an API or domain field path (`surveySlots.0.date`) to the field on screen. */
+/** Maps an API or domain field path (`usage.amountSatang`) to the field on screen. */
 export function fieldKeyFor(path: string): FieldKey | null {
   const head = path.split('.')[0] ?? '';
   switch (head) {
@@ -292,8 +247,6 @@ export function fieldKeyFor(path: string): FieldKey | null {
       return 'plannedLoads';
     case 'batteryInterest':
       return 'batteryInterest';
-    case 'surveySlots':
-      return 'surveySlots';
     case 'note':
       return 'note';
     default:
@@ -310,8 +263,6 @@ export function rejectedFieldMessage(field: FieldKey): string {
       return MESSAGES.locationOutside;
     case 'billBaht':
       return MESSAGES.billRange;
-    case 'surveySlots':
-      return MESSAGES.surveySlotsInvalid;
     case 'usage':
     case 'addressNote':
     case 'roofType':
@@ -333,7 +284,7 @@ export function buildIntake(
   config: SurveyConfig,
   source: string | null,
 ): BuildIntakeResult {
-  const incomplete = firstIncompleteStep(draft, config);
+  const incomplete = firstIncompleteStep(draft);
   const usage = usageBody(draft);
   if (
     incomplete !== null ||
@@ -344,7 +295,7 @@ export function buildIntake(
     draft.batteryInterest === null ||
     usage === null
   ) {
-    const first = firstError(incomplete === null ? {} : validateStep(incomplete, draft, config));
+    const first = firstError(incomplete === null ? {} : validateStep(incomplete, draft));
     return first === null
       ? { ok: false, field: 'consent', message: MESSAGES.consent }
       : { ok: false, ...first };
@@ -359,10 +310,8 @@ export function buildIntake(
     batteryInterest: draft.batteryInterest,
     phase: draft.phase,
     usage,
-    // Dates picked before the customer chose the estimate only are not sent.
-    surveySlots: draft.wantsVisit
-      ? draft.surveySlots.map((slot) => ({ date: slot.date, window: slot.window }))
-      : [],
+    // A visit is arranged later in the chat, once the customer and JE agree to go ahead.
+    surveySlots: [],
     note: optional(draft.note),
     ...(source === null ? {} : { source }),
   };
@@ -374,6 +323,6 @@ export function buildIntake(
   }
   return {
     ok: true,
-    body: { ...body, location: checked.value.location, surveySlots: checked.value.surveySlots },
+    body: { ...body, location: checked.value.location },
   };
 }

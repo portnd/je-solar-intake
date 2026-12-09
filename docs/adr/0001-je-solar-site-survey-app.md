@@ -210,8 +210,15 @@ are rounded to 6 decimals and must fall inside Thailand's bounding box.
     engineer for a free estimate", which goes straight to confirmation with no survey dates, and
     "book a site visit", which goes to the dates step. The chat summary says which one the
     customer asked for. The app does not say whether a visit is free: that is JE's decision. The
-    API and schema already allowed zero dates. The instant number still needs JE's estimator
-    figures (§4); without them the engineer replies in the chat.
+    domain and the database already allowed zero dates; the HTTP schema still required one and was
+    fixed in PR 12. The instant number still needs JE's estimator figures (§4); without them the
+    engineer replies in the chat.
+  - _Amended again 2026-12-09 (founder): the app books no visit at all._ The engineer and the
+    customer talk in the chat until they agree to work together, and only then arrange a site
+    visit. The dates step and the "book a site visit" button are removed. The estimate step goes
+    straight to confirmation and also holds the optional note to the engineer. The app always sends
+    `surveySlots: []`. The API keeps accepting 0 to 3 dates, and the column is kept, so older
+    clients and stored surveys still work. Dropping them from the contract is a later clean-up.
 
 ### 9. Telling the engineer, and the staff side
 

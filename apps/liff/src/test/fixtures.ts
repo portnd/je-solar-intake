@@ -8,7 +8,6 @@ export const CONFIG: SurveyConfig = {
   peaLookupEnabled: false,
   estimatorAvailable: true,
   today: '2026-12-09',
-  maxSurveySlots: 3,
   maxSurveyDaysAhead: 60,
   business: { name: 'JE Solar', phone: '0935982979' },
 };
@@ -38,11 +37,6 @@ export const COMPLETE_DRAFT: SurveyDraft = {
   daytimeUse: 'some',
   plannedLoads: ['ev'],
   batteryInterest: 'unsure',
-  wantsVisit: true,
-  surveySlots: [
-    { date: '2026-12-12', window: 'morning' },
-    { date: '2026-12-14', window: 'afternoon' },
-  ],
   note: '',
 };
 
@@ -56,10 +50,7 @@ export const BODY: IntakeBody = {
   batteryInterest: 'unsure',
   phase: 'single',
   usage: { kind: 'bill_amount', amountSatang: 250000 },
-  surveySlots: [
-    { date: '2026-12-12', window: 'morning' },
-    { date: '2026-12-14', window: 'afternoon' },
-  ],
+  surveySlots: [],
   note: null,
   source: 'richmenu',
 };

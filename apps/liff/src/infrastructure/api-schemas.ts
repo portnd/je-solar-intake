@@ -42,7 +42,6 @@ export const configSchema = z.object({
   peaLookupEnabled: z.boolean(),
   estimatorAvailable: z.boolean(),
   today: z.string().check(z.regex(ISO_DATE)),
-  maxSurveySlots: z.int().check(z.minimum(1), z.maximum(10)),
   maxSurveyDaysAhead: z.int().check(z.minimum(1), z.maximum(366)),
   business: z.object({
     name: z.string().check(z.minLength(1), z.maxLength(100)),

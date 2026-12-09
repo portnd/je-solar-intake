@@ -11,11 +11,11 @@ const EDIT_LINKS: readonly { readonly step: Step; readonly label: string }[] = [
   { step: 'roof', label: 'หลังคา' },
   { step: 'usage', label: 'ค่าไฟ' },
   { step: 'household', label: 'แผนในบ้าน' },
-  { step: 'schedule', label: 'วันนัด' },
+  { step: 'estimate', label: 'ฝากถึงวิศวกร' },
 ];
 
 /**
- * Step 8: the customer reads the exact message that will go into the chat (it is how JE's staff
+ * The last step: the customer reads the exact message that will go into the chat (it is how JE's staff
  * receive the survey in v1), may jump back to change an answer, and submits once.
  */
 export function ConfirmStep({

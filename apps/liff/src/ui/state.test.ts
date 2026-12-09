@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MESSAGES } from '../domain/draft.ts';
-import { COMPLETE_DRAFT, CONFIG, ESTIMATE } from '../test/fixtures.ts';
+import { COMPLETE_DRAFT, ESTIMATE } from '../test/fixtures.ts';
 import { INITIAL_STATE, wizardReducer, type WizardState } from './state.ts';
 
 const at = (patch: Partial<WizardState>): WizardState => ({ ...INITIAL_STATE, ...patch });
@@ -8,20 +8,17 @@ const created = { referenceCode: 'JE-7K3QX', estimate: ESTIMATE };
 
 describe('wizardReducer', () => {
   it('moves forward only when the step is valid', () => {
-    const blocked = wizardReducer(INITIAL_STATE, { type: 'next', config: CONFIG });
+    const blocked = wizardReducer(INITIAL_STATE, { type: 'next' });
     expect(blocked.step).toBe('consent');
     expect(blocked.errors).toEqual({ consent: MESSAGES.consent });
-    const moved = wizardReducer(at({ draft: COMPLETE_DRAFT }), { type: 'next', config: CONFIG });
+    const moved = wizardReducer(at({ draft: COMPLETE_DRAFT }), { type: 'next' });
     expect(moved.step).toBe('location');
     expect(moved.errors).toEqual({});
   });
 
   it('stays on the last step when asked for more', () => {
     expect(
-      wizardReducer(at({ step: 'confirm', draft: COMPLETE_DRAFT }), {
-        type: 'next',
-        config: CONFIG,
-      }).step,
+      wizardReducer(at({ step: 'confirm', draft: COMPLETE_DRAFT }), { type: 'next' }).step,
     ).toBe('confirm');
   });
 
@@ -65,13 +62,13 @@ describe('wizardReducer', () => {
   it('sends a rejected field back to its step with its message', () => {
     const state = wizardReducer(at({ step: 'confirm', submission: { status: 'pending' } }), {
       type: 'reject',
-      field: 'surveySlots',
-      step: 'schedule',
+      field: 'billBaht',
+      step: 'usage',
       message: 'm',
     });
     expect(state).toMatchObject({
-      step: 'schedule',
-      errors: { surveySlots: 'm' },
+      step: 'usage',
+      errors: { billBaht: 'm' },
       submission: { status: 'idle' },
     });
   });

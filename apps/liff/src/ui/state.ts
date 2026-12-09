@@ -2,15 +2,13 @@ import {
   EMPTY_DRAFT,
   FIELD_KEYS,
   STEPS,
-  stepAfter,
-  stepBefore,
   validateStep,
   type FieldErrors,
   type FieldKey,
   type Step,
   type SurveyDraft,
 } from '../domain/draft.ts';
-import type { EstimateResult, IntakeCreated, SurveyConfig } from '../domain/survey.ts';
+import type { EstimateResult, IntakeCreated } from '../domain/survey.ts';
 import type { ApiFailure } from '../infrastructure/api-client.ts';
 
 /** The wizard's state: which screen, the answers, and the two calls it makes. */
@@ -44,7 +42,7 @@ export interface WizardState {
 
 export type WizardAction =
   | { readonly type: 'update'; readonly patch: Partial<SurveyDraft> }
-  | { readonly type: 'next'; readonly config: SurveyConfig }
+  | { readonly type: 'next' }
   | { readonly type: 'back' }
   /** Jump back to an earlier step to change an answer (from the confirm screen). */
   | { readonly type: 'goto'; readonly step: Step }
@@ -99,13 +97,16 @@ export function wizardReducer(state: WizardState, action: WizardAction): WizardS
       return { ...state, draft: { ...state.draft, ...action.patch }, errors };
     }
     case 'next': {
-      const errors = validateStep(state.step, state.draft, action.config);
+      const errors = validateStep(state.step, state.draft);
       if (Object.keys(errors).length > 0) return { ...state, errors };
-      return { ...state, step: stepAfter(state.step, state.draft), errors: {} };
+      const index = STEPS.indexOf(state.step);
+      const step = STEPS[index + 1] ?? state.step;
+      return { ...state, step, errors: {} };
     }
     case 'back': {
       if (state.submission.status === 'pending' || state.submission.status === 'done') return state;
-      return { ...state, step: stepBefore(state.step, state.draft), errors: {} };
+      const index = STEPS.indexOf(state.step);
+      return { ...state, step: STEPS[Math.max(0, index - 1)] ?? 'consent', errors: {} };
     }
     case 'goto':
       if (state.submission.status === 'pending' || state.submission.status === 'done') return state;

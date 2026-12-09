@@ -1,12 +1,9 @@
-import { SURVEY_WINDOWS } from '@je-solar/domain/contract';
-import { thaiDateLabel } from './dates.ts';
 import {
   BATTERY_LABELS,
   DAYTIME_USE_LABELS,
   PHASE_LABELS,
   PLANNED_LOAD_LABELS,
   ROOF_LABELS,
-  WINDOW_LABELS,
 } from './labels.ts';
 import { formatBaht, formatBahtRange, formatKw } from './money.ts';
 import type { IntakeBody, EstimateResult } from './survey.ts';
@@ -39,15 +36,6 @@ export function mapLink(location: { readonly lat: number; readonly lng: number }
   return `https://maps.google.com/?q=${location.lat.toFixed(6)},${location.lng.toFixed(6)}`;
 }
 
-function slotOrder(slot: { readonly date: string; readonly window: string }): string {
-  const window = SURVEY_WINDOWS.findIndex((value) => value === slot.window);
-  return `${slot.date}:${String(window)}`;
-}
-
-function slotLine(slot: { readonly date: string; readonly window: string }): string {
-  return `- ${thaiDateLabel(slot.date)} ${labelOf(WINDOW_LABELS, slot.window)}`;
-}
-
 function labelOf<T extends string>(labels: Readonly<Record<T, string>>, value: string): string {
   return Object.hasOwn(labels, value) ? labels[value as T] : value;
 }
@@ -77,7 +65,7 @@ function usageLine(usage: IntakeBody['usage']): string {
 function compose(input: ChatSummaryInput, addressNote: string | null, note: string | null): string {
   const { body, estimate } = input;
   const lines = [
-    body.surveySlots.length === 0 ? 'ขอประเมินระบบโซล่าเซลล์' : 'ขอประเมินและนัดสำรวจหน้างานโซล่าเซลล์',
+    'ขอประเมินระบบโซล่าเซลล์',
     `รหัสอ้างอิง: ${input.referenceCode ?? REFERENCE_PLACEHOLDER}`,
     '',
     `ตำแหน่งบ้าน: ${mapLink(body.location)}`,
@@ -94,18 +82,7 @@ function compose(input: ChatSummaryInput, addressNote: string | null, note: stri
         : body.plannedLoads.map((load) => labelOf(PLANNED_LOAD_LABELS, load)).join(', ')
     }`,
     `แบตเตอรี่: ${labelOf(BATTERY_LABELS, body.batteryInterest)}`,
-    '',
   );
-  if (body.surveySlots.length === 0) {
-    lines.push('นัดสำรวจหน้างาน: ยังไม่นัด ขอผลประเมินในแชตก่อน');
-  } else {
-    lines.push(
-      'วันที่สะดวกให้สำรวจ:',
-      ...[...body.surveySlots]
-        .sort((a, b) => slotOrder(a).localeCompare(slotOrder(b)))
-        .map(slotLine),
-    );
-  }
   if (note !== null) lines.push('', `หมายเหตุ: ${note}`);
   if (estimate?.kind === 'estimate') {
     lines.push(
