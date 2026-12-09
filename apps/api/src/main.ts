@@ -10,6 +10,7 @@ import { AesGcmSealer } from './infrastructure/aes-gcm-sealer.js';
 import { LineIdTokenVerifier } from './infrastructure/line-id-token-verifier.js';
 import {
   PostgresIntakeReview,
+  PostgresSettingsStore,
   PostgresStaffDirectory,
 } from './infrastructure/postgres-staff-store.js';
 import {
@@ -67,6 +68,7 @@ async function main(): Promise<void> {
     sealer,
     directory: new PostgresStaffDirectory(db, uuidV7Generator),
     review: new PostgresIntakeReview(db, uuidV7Generator),
+    settings: new PostgresSettingsStore(db, uuidV7Generator),
   });
 
   const app = await buildApp({

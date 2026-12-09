@@ -17,6 +17,7 @@ import { SurveyService } from '../src/application/survey-service.js';
 import { AesGcmSealer } from '../src/infrastructure/aes-gcm-sealer.js';
 import {
   PostgresIntakeReview,
+  PostgresSettingsStore,
   PostgresStaffDirectory,
 } from '../src/infrastructure/postgres-staff-store.js';
 import { PostgresIntakeStore } from '../src/infrastructure/postgres-survey-store.js';
@@ -221,6 +222,7 @@ export async function testApi(
     sealer: new AesGcmSealer(SEAL_KEYS, HMAC_KEY),
     directory: new PostgresStaffDirectory(db, uuidV7Generator),
     review: new PostgresIntakeReview(db, uuidV7Generator),
+    settings: new PostgresSettingsStore(db, uuidV7Generator),
   });
   const app = await buildApp({
     logger,

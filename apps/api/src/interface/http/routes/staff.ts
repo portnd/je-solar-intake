@@ -1,4 +1,5 @@
 import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
+import type { EstimatorSettings } from '@je-solar/domain';
 import type { FastifyRequest } from 'fastify';
 import type { IntakeDetail, IntakeSummary, StaffMember } from '../../../application/staff-ports.js';
 import type { StaffService } from '../../../application/staff-service.js';
@@ -13,6 +14,9 @@ import {
   staffMemberParams,
   staffMemberResponse,
   staffReferenceParams,
+  staffSaveSettingsBody,
+  staffSaveSettingsResponse,
+  staffSettingsResponse,
   staffStatusBody,
   staffUpdateBody,
 } from '../schemas.js';
@@ -26,6 +30,17 @@ const errors = {
   429: problemSchema,
   503: problemSchema,
 };
+
+/** The stored figures as plain (mutable) JSON for the response schema. */
+function wireEstimator(estimator: EstimatorSettings) {
+  return {
+    ...estimator,
+    offers: estimator.offers.map((offer) => ({ ...offer })),
+    daytimeShareBp: { ...estimator.daytimeShareBp },
+    plannedLoadKwh: { ...estimator.plannedLoadKwh },
+    tariff: { ...estimator.tariff, tiers: estimator.tariff.tiers.map((tier) => ({ ...tier })) },
+  };
+}
 
 function summary(item: IntakeSummary) {
   return {
@@ -190,6 +205,47 @@ export const staffRoutes: FastifyPluginCallbackZod<{ staff: StaffService }> = (
       const result = await staff.updateStaff(actorOf(request), request.params.id, request.body);
       if (!result.ok) throw result.error;
       return member(result.value);
+    },
+  );
+
+  app.get(
+    '/v1/staff/settings',
+    {
+      config: { auth: 'staff', role: 'manager' },
+      schema: { response: { 200: staffSettingsResponse, ...errors } },
+    },
+    async (request) => {
+      const result = await staff.getSettings(actorOf(request));
+      if (!result.ok) throw result.error;
+      const { current, history } = result.value;
+      return {
+        current:
+          current === null
+            ? null
+            : {
+                version: current.version,
+                savedAt: current.savedAt.toISOString(),
+                savedBy: current.savedBy,
+                estimator: current.estimator === null ? null : wireEstimator(current.estimator),
+              },
+        history: history.map((entry) => ({ ...entry, savedAt: entry.savedAt.toISOString() })),
+      };
+    },
+  );
+
+  app.post(
+    '/v1/staff/settings',
+    {
+      config: { auth: 'staff', role: 'manager' },
+      schema: {
+        body: staffSaveSettingsBody,
+        response: { 201: staffSaveSettingsResponse, ...errors },
+      },
+    },
+    async (request, reply) => {
+      const result = await staff.saveSettings(actorOf(request), request.body);
+      if (!result.ok) throw result.error;
+      return reply.code(201).send(result.value);
     },
   );
   done();

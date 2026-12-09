@@ -5,20 +5,25 @@ import {
   hasRole,
   normaliseReferenceCode,
   parseEnrolmentCode,
+  parseEstimatorSettings,
   parseStaffLabel,
   parseStaffRole,
+  type EstimatorSettings,
   type IntakeStatus,
   type StaffRole,
 } from '@je-solar/domain';
 import { AppError, err, ok, type Clock, type IdGenerator, type Result } from '@je-solar/kernel';
 import type { CustomerSealer, VerifiedCustomer } from './ports.js';
 import type {
+  CurrentSettings,
   IntakeDetail,
   IntakeReview,
   IntakeSummary,
   StaffActor,
   StaffDirectory,
   StaffMember,
+  SettingsStore,
+  SettingsVersion,
   StaffPatch,
 } from './staff-ports.js';
 
@@ -28,7 +33,15 @@ export interface StaffServiceDependencies {
   readonly sealer: CustomerSealer;
   readonly directory: StaffDirectory;
   readonly review: IntakeReview;
+  readonly settings: SettingsStore;
 }
+
+export interface SettingsView {
+  readonly current: CurrentSettings | null;
+  readonly history: SettingsVersion[];
+}
+
+export const SETTINGS_HISTORY_SIZE = 20;
 
 /** Who is signed in: an active staff member, or a person with the code to send a manager. */
 export type SignedIn =
@@ -238,6 +251,50 @@ export class StaffService {
         return err(
           new AppError('CONFLICT', 'Would leave no active manager', {
             details: { reason: 'last_manager' },
+          }),
+        );
+      case 'actor_not_manager':
+        return err(forbidden('not_manager'));
+    }
+  }
+
+  /** The figures in use and who saved the recent versions (managers only: ADR 0003 §7). */
+  async getSettings(actor: StaffActor): Promise<Result<SettingsView, AppError>> {
+    const allowed = this.#require(actor, 'manager');
+    if (!allowed.ok) return allowed;
+    const [current, history] = await Promise.all([
+      this.#deps.settings.current(),
+      this.#deps.settings.history(SETTINGS_HISTORY_SIZE),
+    ]);
+    return ok({ current, history });
+  }
+
+  /**
+   * Saves the figures as a new version once the domain accepts them. Estimates use the newest
+   * version from the next request on; old surveys keep the version they were priced with.
+   */
+  async saveSettings(
+    actor: StaffActor,
+    input: { readonly basedOnVersion: number | null; readonly estimator: EstimatorSettings },
+  ): Promise<Result<{ readonly version: number }, AppError>> {
+    const allowed = this.#require(actor, 'manager');
+    if (!allowed.ok) return allowed;
+    const parsed = parseEstimatorSettings(input.estimator);
+    if (!parsed.ok) return parsed;
+    const outcome = await this.#deps.settings.save({
+      id: this.#deps.ids.next<'SettingsId'>(),
+      estimator: parsed.value,
+      basedOnVersion: input.basedOnVersion,
+      actor,
+      now: this.#deps.clock.now(),
+    });
+    switch (outcome.kind) {
+      case 'saved':
+        return ok({ version: outcome.version });
+      case 'stale':
+        return err(
+          new AppError('CONFLICT', 'The settings changed since they were loaded', {
+            details: { reason: 'settings_changed', currentVersion: outcome.currentVersion },
           }),
         );
       case 'actor_not_manager':

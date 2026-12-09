@@ -2,7 +2,7 @@ import { AppError, err, uuidV7Generator } from '@je-solar/kernel';
 import { describe, expect, it, vi } from 'vitest';
 import { fixedClock } from '../../test/support.js';
 import type { CustomerSealer } from './ports.js';
-import type { IntakeReview, StaffActor, StaffDirectory } from './staff-ports.js';
+import type { IntakeReview, SettingsStore, StaffActor, StaffDirectory } from './staff-ports.js';
 import { MAX_STAFF_NOTE_CHARS, STAFF_PAGE_SIZE, StaffService } from './staff-service.js';
 
 const sealer: CustomerSealer = {
@@ -19,7 +19,11 @@ const MANAGER: StaffActor = {
 const VIEWER: StaffActor = { id: uuidV7Generator.next<'StaffId'>(), label: 'ช่าง', role: 'viewer' };
 
 function service(
-  overrides: { directory?: Partial<StaffDirectory>; review?: Partial<IntakeReview> } = {},
+  overrides: {
+    directory?: Partial<StaffDirectory>;
+    review?: Partial<IntakeReview>;
+    settings?: Partial<SettingsStore>;
+  } = {},
 ) {
   const directory: StaffDirectory = {
     findActive: vi.fn(() => Promise.resolve(null)),
@@ -34,6 +38,12 @@ function service(
     changeStatus: vi.fn(() => Promise.resolve({ kind: 'not_found' as const })),
     ...overrides.review,
   };
+  const settings: SettingsStore = {
+    current: vi.fn(() => Promise.resolve(null)),
+    history: vi.fn(() => Promise.resolve([])),
+    save: vi.fn(() => Promise.resolve({ kind: 'saved' as const, version: 1 })),
+    ...overrides.settings,
+  };
   return {
     directory,
     review,
@@ -43,6 +53,7 @@ function service(
       sealer,
       directory,
       review,
+      settings,
     }),
   };
 }
