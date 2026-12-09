@@ -113,6 +113,11 @@ describe('SurveyService.previewEstimate', () => {
     expect(none).toEqual({ ok: true, value: { kind: 'unavailable', reason: 'not_configured' } });
     const unsure = await service().svc.previewEstimate({ ...answers, usage: { kind: 'unsure' } });
     expect(unsure).toEqual({ ok: true, value: { kind: 'unavailable', reason: 'no_usage' } });
+    const photo = await service().svc.previewEstimate({
+      ...answers,
+      usage: { kind: 'bill_photo' },
+    });
+    expect(photo).toEqual({ ok: true, value: { kind: 'unavailable', reason: 'no_usage' } });
   });
 
   it('is no_offer when JE sells no system of that type', async () => {

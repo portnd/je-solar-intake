@@ -32,7 +32,8 @@ export const STEPS = [
 ] as const;
 export type Step = (typeof STEPS)[number];
 
-export type UsageChoice = 'bill_amount' | 'unsure';
+/** `bill_photo`: the customer sends the bill in the LINE chat after submitting (ADR 0001 §6). */
+export type UsageChoice = 'bill_amount' | 'bill_photo' | 'unsure';
 
 export interface SurveyDraft {
   readonly consent: boolean;
@@ -118,8 +119,8 @@ export const MESSAGES = {
   addressNote: `รายละเอียดที่อยู่ยาวได้ไม่เกิน ${String(MAX_ADDRESS_NOTE_CHARS)} ตัวอักษร`,
   roofType: 'กรุณาเลือกประเภทหลังคา',
   phase: 'กรุณาเลือกระบบไฟของบ้าน',
-  usage: 'กรุณาเลือกว่าจะบอกค่าไฟหรือไม่แน่ใจ',
-  billEmpty: 'กรุณากรอกค่าไฟต่อเดือนโดยประมาณ',
+  usage: 'กรุณาเลือกวิธีบอกค่าไฟของบ้าน',
+  billEmpty: 'กรุณาเลื่อนแถบหรือพิมพ์ค่าไฟต่อเดือนโดยประมาณ',
   billNotWhole: 'กรอกเป็นจำนวนเงินเต็มบาท เช่น 2500',
   billRange: 'ค่าไฟต้องอยู่ระหว่าง 1 ถึง 1,000,000 บาท',
   daytimeUse: 'กรุณาเลือกการใช้ไฟช่วงกลางวัน',
@@ -148,7 +149,7 @@ export function maxSlots(config: SurveyConfig): number {
 
 function usageErrors(draft: SurveyDraft): FieldErrors {
   if (draft.usageKind === null) return { usage: MESSAGES.usage };
-  if (draft.usageKind === 'unsure') return {};
+  if (draft.usageKind !== 'bill_amount') return {};
   const bill = parseBillBaht(draft.billBaht);
   if (bill.ok) return {};
   switch (bill.reason) {
@@ -206,8 +207,8 @@ export function firstIncompleteStep(draft: SurveyDraft, config: SurveyConfig): S
 }
 
 function usageBody(draft: SurveyDraft): UsageBody | null {
-  if (draft.usageKind === 'unsure') return { kind: 'unsure' };
-  if (draft.usageKind !== 'bill_amount') return null;
+  if (draft.usageKind === null) return null;
+  if (draft.usageKind !== 'bill_amount') return { kind: draft.usageKind };
   const bill = parseBillBaht(draft.billBaht);
   return bill.ok ? { kind: 'bill_amount', amountSatang: bill.satang } : null;
 }

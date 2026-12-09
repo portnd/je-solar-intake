@@ -180,6 +180,12 @@ There is no photo upload. The last step offers to send the bill in the chat: it 
 window, and the customer sends the photo in the OA chat, where engineers already work. Storage,
 scanning and retention for uploads need their own ADR.
 
+_Amended 2026-12-09 (founder):_ the usage step offers "send the bill photo in the chat" as one of
+its answers, next to a bill slider (500 to 20,000 baht, with a box for any amount) and "not sure".
+The intake records only `usage_kind = 'bill_photo'` with no amount, so there is no estimate. The
+chat summary says a photo is coming, and the done screen's button takes the customer back to the chat
+to send it. The photo stays in LINE; the server still stores no files.
+
 ### 7. The map: Leaflet and OpenStreetMap with a fixed-centre pin
 
 _Amended 2026-12-09: the founder allows no new paid service, and Google Maps needs a billing

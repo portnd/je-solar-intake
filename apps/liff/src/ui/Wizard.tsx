@@ -188,6 +188,7 @@ export function Wizard({
         chatText={state.submission.chatText}
         delivery={state.submission.delivery}
         inClient={liff.isInClient()}
+        billPhoto={state.draft.usageKind === 'bill_photo'}
         close={() => {
           liff.closeWindow();
         }}

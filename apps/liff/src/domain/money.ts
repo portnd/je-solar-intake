@@ -60,3 +60,21 @@ export function formatPayback(range: {
   if (range.low === range.high) return formatMonths(range.low);
   return `${formatMonths(range.low)} – ${formatMonths(range.high)}`;
 }
+
+/**
+ * The bill slider covers most homes; a bigger bill is typed in the box under it. Steps of 100 baht
+ * are finer than the estimate needs.
+ */
+export const BILL_SLIDER = { min: 500, max: 20_000, step: 100, start: 2_500 } as const;
+
+/** Where the slider sits for what the box holds: the typed bill, clamped, or the start if none. */
+export function billSliderPosition(raw: string): number {
+  const bill = parseBillBaht(raw);
+  if (!bill.ok) return BILL_SLIDER.start;
+  return Math.min(BILL_SLIDER.max, Math.max(BILL_SLIDER.min, bill.satang / 100));
+}
+
+/** What the box shows after the slider moves: whole baht with thousands separators. */
+export function billFromSlider(baht: number): string {
+  return Math.round(baht).toLocaleString('en-US');
+}
