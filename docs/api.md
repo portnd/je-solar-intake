@@ -109,7 +109,8 @@ Token required. Stores the survey and returns its reference code.
 
 - `consentVersion` must equal the config's. `location` inside Thailand, rounded to 6 decimals.
 - `roofType`: `tile` | `metal_sheet` | `concrete_deck` | `unsure`. `phase`: `single` | `three` | `unsure`.
-- `surveySlots`: 1 to 3, distinct, `window` `morning` | `afternoon`.
+- `surveySlots`: 0 to 3, distinct, `window` `morning` | `afternoon`. Empty for a free estimate with no
+  visit booked.
 - `addressNote` at most 200 characters, `note` at most 500; both optional.
 - `source` optional, `^[a-z0-9_-]{1,40}$` (from the LIFF URL's `?src=`).
 
