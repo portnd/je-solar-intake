@@ -550,7 +550,7 @@ describe('starting up', () => {
     });
     setup({ liff });
     expect(await screen.findByText('กำลังพาไปเข้าสู่ระบบ LINE…')).toBeInTheDocument();
-    expect(liff.login).toHaveBeenCalledWith();
+    expect(liff.login).toHaveBeenCalledWith('https://liff.example/?src=richmenu');
   });
 
   it('shows the loading screen until LIFF and the config are ready', async () => {
