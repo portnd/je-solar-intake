@@ -40,8 +40,8 @@ export const intakeBody = z.strictObject({
   roofType: z.enum(ROOF_TYPES),
   phase: z.enum(ELECTRICAL_PHASES),
   surveySlots: z
+    // Empty for a free estimate with no visit booked (ADR 0001 §8, amended 2026-12-09).
     .array(z.strictObject({ date: z.string().max(10), window: z.enum(SURVEY_WINDOWS) }))
-    .min(1)
     .max(MAX_SURVEY_SLOTS),
   note: text(2_500),
   source: z.string().max(40).nullable().optional(),
