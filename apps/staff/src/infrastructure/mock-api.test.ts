@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ESTIMATOR } from '../test/fixtures.ts';
 import { createStaffApi } from './api-client.ts';
 import {
   MOCK_ENROLMENT_CODE,
@@ -174,12 +175,78 @@ describe('mock staff API', () => {
     expect(value(await setup().api.listMembers())).toHaveLength(2);
   });
 
+  it('starts with no settings, then keeps each save as a new version', async () => {
+    const { api } = setup();
+    expect(value(await api.getSettings())).toEqual({ current: null, history: [] });
+    expect(value(await api.saveSettings(null, ESTIMATOR))).toEqual({ version: 1 });
+    const cheaper = { ...ESTIMATOR, exportCentisatangPerKwh: 10_000 };
+    expect(value(await api.saveSettings(1, cheaper))).toEqual({ version: 2 });
+    const saved = { savedAt: NOW.toISOString(), savedBy: 'คุณเอ' };
+    expect(value(await api.getSettings())).toEqual({
+      current: { version: 2, ...saved, estimator: cheaper },
+      history: [
+        { version: 2, ...saved },
+        { version: 1, ...saved },
+      ],
+    });
+  });
+
+  it('refuses a save based on an old version, or figures the domain refuses', async () => {
+    const { api, state } = setup();
+    await api.saveSettings(null, ESTIMATOR);
+    for (const basedOn of [null, 7]) {
+      await expect(api.saveSettings(basedOn, ESTIMATOR)).resolves.toEqual({
+        ok: false,
+        error: { kind: 'conflict', reason: 'settings_changed' },
+      });
+    }
+    const tiers = ESTIMATOR.tariff.tiers.map((tier, i) =>
+      i === 1 ? { ...tier, uptoKwh: 100 } : tier,
+    );
+    await expect(
+      api.saveSettings(1, { ...ESTIMATOR, tariff: { ...ESTIMATOR.tariff, tiers } }),
+    ).resolves.toEqual({ ok: false, error: { kind: 'validation', field: 'tiers.1.uptoKwh' } });
+    expect(
+      handleMockRequest(
+        {
+          method: 'POST',
+          path: '/v1/staff/settings',
+          search: new URLSearchParams(),
+          authorization: 'Bearer t',
+          body: { basedOnVersion: 1 },
+        },
+        state,
+      ),
+    ).toMatchObject({ status: 400, body: { details: { field: 'body' } } });
+    expect(state.settings).toHaveLength(1);
+  });
+
+  it('lists at most 20 versions', async () => {
+    const { api } = setup();
+    for (let version = 0; version < 22; version += 1) {
+      await api.saveSettings(version === 0 ? null : version, ESTIMATOR);
+    }
+    const view = value(await api.getSettings());
+    expect(view.current?.version).toBe(22);
+    expect(view.history.map((entry) => entry.version)).toEqual(
+      Array.from({ length: 20 }, (_, i) => 22 - i),
+    );
+  });
+
+  it('keeps the settings to managers', async () => {
+    const viewer = setup('viewer').api;
+    for (const result of [await viewer.getSettings(), await viewer.saveSettings(null, ESTIMATOR)]) {
+      expect(result).toEqual({ ok: false, error: { kind: 'forbidden', reason: 'needs_manager' } });
+    }
+  });
+
   it('answers unknown routes with 404 and can fail the list', async () => {
     const { state } = setup();
     for (const [method, path] of [
       ['GET', '/v1/nothing'],
       ['DELETE', '/v1/staff/intakes/JE-7K3QX'],
       ['GET', '/v1/staff/intakes/JE-7K3QX/status'],
+      ['DELETE', '/v1/staff/settings'],
     ] as const) {
       expect(
         handleMockRequest(

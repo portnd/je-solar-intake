@@ -1,9 +1,11 @@
+import type { EstimatorSettings } from '@je-solar/domain/contract';
 import type * as z from 'zod/mini';
 import type {
   IntakeDetail,
   IntakeListQuery,
   IntakePage,
   NewStaffMember,
+  SettingsView,
   StaffMe,
   StaffMember,
   StaffMemberPatch,
@@ -16,15 +18,20 @@ import {
   memberListSchema,
   memberSchema,
   problemSchema,
+  savedSettingsSchema,
+  settingsViewSchema,
 } from './api-schemas.ts';
 
 /** How a call can fail, in the terms the screens act on (docs/api.md). */
 export type ApiFailure =
   | { readonly kind: 'unauthenticated' }
-  /** 403: `not_staff`, `needs_manager`, `cannot_change_own_access`, or unknown (`null`). */
+  /**
+   * 403: `not_staff`, `needs_manager`, `not_manager`, `cannot_change_own_access`, or unknown
+   * (`null`).
+   */
   | { readonly kind: 'forbidden'; readonly reason: string | null }
   | { readonly kind: 'not_found' }
-  /** 409: `already_staff`, `last_manager`, or unknown (`null`). */
+  /** 409: `already_staff`, `last_manager`, `settings_changed`, or unknown (`null`). */
   | { readonly kind: 'conflict'; readonly reason: string | null }
   | { readonly kind: 'validation'; readonly field: string | null }
   | { readonly kind: 'rate_limited'; readonly retryAfterSeconds: number | null }
@@ -43,6 +50,15 @@ export interface StaffApi {
   listMembers(): Promise<ApiResult<readonly StaffMember[]>>;
   addMember(member: NewStaffMember): Promise<ApiResult<readonly StaffMember[]>>;
   updateMember(id: string, patch: StaffMemberPatch): Promise<ApiResult<StaffMember>>;
+  getSettings(): Promise<ApiResult<SettingsView>>;
+  /**
+   * Saves the figures as a new version. `basedOnVersion` is the version the page loaded (`null`
+   * before the first save); a 409 `settings_changed` means someone saved in between.
+   */
+  saveSettings(
+    basedOnVersion: number | null,
+    estimator: EstimatorSettings,
+  ): Promise<ApiResult<{ readonly version: number }>>;
 }
 
 export interface StaffApiDeps {
@@ -163,5 +179,8 @@ export function createStaffApi(deps: StaffApiDeps): StaffApi {
       return result.ok ? { ok: true, value: result.value.members } : result;
     },
     updateMember: (id, patch) => call(`/v1/staff/members/${segment(id)}`, memberSchema, patch),
+    getSettings: () => call('/v1/staff/settings', settingsViewSchema),
+    saveSettings: (basedOnVersion, estimator) =>
+      call('/v1/staff/settings', savedSettingsSchema, { basedOnVersion, estimator }),
   };
 }

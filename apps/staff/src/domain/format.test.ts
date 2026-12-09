@@ -7,8 +7,12 @@ import {
   estimateText,
   formatBaht,
   formatBahtRange,
+  formatCount,
   formatKw,
+  formatMonths,
+  formatPayback,
   formatThaiDateTime,
+  formatWholeBahtRange,
   mapsUrl,
   parseQuoteBaht,
   quoteInputValue,
@@ -98,5 +102,28 @@ describe('parseQuoteBaht', () => {
         expect(parseQuoteBaht(formatBaht(satang))).toEqual({ ok: true, satang });
       }),
     );
+  });
+});
+
+describe('formatPayback', () => {
+  it('shows months as years and months, like the customer page', () => {
+    expect(formatMonths(7)).toBe('7 เดือน');
+    expect(formatMonths(24)).toBe('2 ปี');
+    expect(formatMonths(67)).toBe('5 ปี 7 เดือน');
+  });
+
+  it('shows the range, an open end, or no payback', () => {
+    expect(formatPayback({ low: 57, high: 75 })).toBe('4 ปี 9 เดือน – 6 ปี 3 เดือน');
+    expect(formatPayback({ low: 60, high: 60 })).toBe('5 ปี');
+    expect(formatPayback({ low: 60, high: null })).toBe('ตั้งแต่ 5 ปี ขึ้นไป');
+    expect(formatPayback({ low: null, high: null })).toBe('ไม่คืนทุน');
+  });
+});
+
+describe('formatWholeBahtRange', () => {
+  it('rounds to whole baht like the customer page', () => {
+    expect(formatWholeBahtRange({ low: 163_827, high: 190_667 })).toBe('1,638–1,907 บาท');
+    expect(formatWholeBahtRange({ low: 13_900_000, high: 13_900_049 })).toBe('139,000 บาท');
+    expect(formatCount(1_257)).toBe('1,257');
   });
 });

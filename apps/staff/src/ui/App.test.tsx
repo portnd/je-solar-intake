@@ -128,15 +128,20 @@ describe('not on the team list', () => {
 });
 
 describe('roles', () => {
-  it('shows the team link to managers only', async () => {
+  it('shows the team and price links to managers only', async () => {
     setup();
     expect(await screen.findByRole('button', { name: 'ทีมงาน' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'ราคา' })).toBeInTheDocument();
     expect(screen.getByText('คุณเอ · ผู้ดูแล')).toBeInTheDocument();
   });
 
-  it('hides it from viewers', async () => {
-    setup({ api: fakeApi({ me: vi.fn(() => ok(VIEWER)) }) });
+  it('hides them from viewers', async () => {
+    const { api } = setup({ api: fakeApi({ me: vi.fn(() => ok(VIEWER)) }) });
     expect(await screen.findByText('ช่างบี · ดูอย่างเดียว')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'ทีมงาน' })).not.toBeInTheDocument();
+    // No way to the price settings: no link, and the page never asks for them.
+    expect(screen.queryByRole('button', { name: 'ราคา' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'ตั้งค่าราคา' })).not.toBeInTheDocument();
+    expect(api.getSettings).not.toHaveBeenCalled();
   });
 });

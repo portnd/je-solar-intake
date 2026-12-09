@@ -1,4 +1,4 @@
-import type { Estimate } from '@je-solar/domain/contract';
+import type { Estimate, EstimatorSettings } from '@je-solar/domain/contract';
 import type { IntakeDetail, IntakeSummary, SignedInStaff, StaffMember } from '../domain/staff.ts';
 
 export const ESTIMATE: Estimate = {
@@ -78,3 +78,29 @@ export const VIEWER_MEMBER: StaffMember = {
 };
 
 export const MEMBERS: readonly StaffMember[] = [MANAGER_MEMBER, VIEWER_MEMBER];
+
+/** JE's figures as a manager would save them: PEA type 1.2 with an Ft and four offers. */
+export const ESTIMATOR: EstimatorSettings = {
+  yieldWhPerKwpDay: 4_000,
+  yieldVariationBp: 1_000,
+  panelWatt: 580,
+  offers: [
+    { systemType: 'on_grid', watt: 3_000, priceMinSatang: 9_900_000, priceMaxSatang: 11_900_000 },
+    { systemType: 'on_grid', watt: 5_000, priceMinSatang: 13_900_000, priceMaxSatang: 15_900_000 },
+    { systemType: 'on_grid', watt: 10_000, priceMinSatang: 23_900_000, priceMaxSatang: 27_900_000 },
+    { systemType: 'hybrid', watt: 5_000, priceMinSatang: 22_900_000, priceMaxSatang: 25_900_000 },
+  ],
+  daytimeShareBp: { most: 7_000, some: 5_000, little: 3_000 },
+  plannedLoadKwh: { ev: 250, air_conditioner: 150 },
+  tariff: {
+    serviceChargeSatang: 2_462,
+    tiers: [
+      { uptoKwh: 150, centisatangPerKwh: 32_484 },
+      { uptoKwh: 400, centisatangPerKwh: 42_218 },
+      { uptoKwh: null, centisatangPerKwh: 44_217 },
+    ],
+    ftCentisatangPerKwh: 1_972,
+    vatBasisPoints: 700,
+  },
+  exportCentisatangPerKwh: 22_000,
+};
