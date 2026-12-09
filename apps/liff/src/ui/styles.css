@@ -218,12 +218,6 @@ a {
   gap: 10px;
 }
 
-.next-hint {
-  margin: 20px 0 0;
-  color: var(--muted);
-  font-size: 0.9375rem;
-}
-
 /* ---------- Buttons ---------- */
 
 .btn {
