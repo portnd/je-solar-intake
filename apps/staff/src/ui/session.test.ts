@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ENROLMENT_CODE, MANAGER } from '../test/fixtures.ts';
+import { ENROLMENT_CODE, ESTIMATOR, MANAGER } from '../test/fixtures.ts';
 import { fail, fakeApi, ok } from '../test/fakes.ts';
 import { withSignIn } from './session.ts';
 
@@ -15,6 +15,10 @@ describe('withSignIn', () => {
     await session.listMembers();
     await session.addMember({ code: ENROLMENT_CODE, label: 'x', role: 'viewer' });
     await session.updateMember(MANAGER.id, { label: 'y' });
+    await session.getSettings();
+    await session.saveSettings(2, ESTIMATOR);
+    expect(api.getSettings).toHaveBeenCalledOnce();
+    expect(api.saveSettings).toHaveBeenCalledWith(2, ESTIMATOR);
     expect(api.listIntakes).toHaveBeenCalledWith({ status: 'new' });
     expect(api.changeStatus).toHaveBeenCalledWith('JE-7K3QX', { status: 'contacted' });
     expect(api.updateMember).toHaveBeenCalledWith(MANAGER.id, { label: 'y' });

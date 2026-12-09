@@ -3,6 +3,7 @@ import type {
   DaytimeUse,
   ElectricalPhase,
   Estimate,
+  EstimatorSettings,
   IntakeStatus,
   PlannedLoad,
   RoofType,
@@ -114,6 +115,24 @@ export interface StaffMemberPatch {
   readonly label?: string;
   readonly role?: StaffRole;
   readonly active?: boolean;
+}
+
+/** One saved version of the estimator settings (`GET /v1/staff/settings`). */
+export interface SettingsVersion {
+  readonly version: number;
+  /** ISO 8601 instant (UTC). */
+  readonly savedAt: string;
+  /** The manager's label. */
+  readonly savedBy: string;
+}
+
+/**
+ * The settings in use and the recent versions, newest first. `estimator` is `null` when the
+ * stored figures no longer pass the domain's checks; `current` is `null` before the first save.
+ */
+export interface SettingsView {
+  readonly current: (SettingsVersion & { readonly estimator: EstimatorSettings | null }) | null;
+  readonly history: readonly SettingsVersion[];
 }
 
 /** The API's cap on the staff note (docs/api.md), counted in code points as the API does. */

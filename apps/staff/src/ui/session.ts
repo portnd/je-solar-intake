@@ -23,5 +23,7 @@ export function withSignIn(api: StaffApi, onUnauthenticated: () => void): StaffA
     listMembers: () => watch(api.listMembers()),
     addMember: (member) => watch(api.addMember(member)),
     updateMember: (id, patch) => watch(api.updateMember(id, patch)),
+    getSettings: () => watch(api.getSettings()),
+    saveSettings: (basedOnVersion, estimator) => watch(api.saveSettings(basedOnVersion, estimator)),
   };
 }

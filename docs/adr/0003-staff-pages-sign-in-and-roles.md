@@ -59,8 +59,20 @@ ids.
 5. **The staff web app.**
    - `apps/staff`, with the same stack, CSP approach and nginx image pattern as `apps/liff`.
    - All text is Thai. It has its own origin, added to the API's CORS origins.
-   - **Out of scope here:** estimator settings editing and the Agency OS export (0001 §11). Each
-     comes in its own PR.
+   - **Out of scope here:** the Agency OS export (0001 §11), in its own PR.
+6. **Estimator settings (amended 2026-12-09).**
+   - Managers edit JE's figures on a "ราคา" page: offers, tariff, yield, usage shares, planned
+     loads and the buy-back rate.
+   - Each save is a new row in the append-only `survey.settings` (0001 §4), written by the domain's
+     `parseEstimatorSettings`. Estimates use the newest version from the next request on. Old
+     surveys keep the version they were priced with.
+   - A save names the version it started from. If someone saved a newer one in between, the API
+     answers `409` `settings_changed` instead of silently replacing it. An advisory lock serialises
+     saves.
+   - Each save writes `settings.saved` with the version, in the same transaction. The PEA lookup
+     switch is carried over as it was; it is not edited here.
+   - A stored version the domain no longer accepts is shown as having no figures, and estimates
+     show no price, rather than a wrong price.
 
 ## Alternatives considered
 

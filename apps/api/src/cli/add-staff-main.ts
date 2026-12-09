@@ -6,6 +6,7 @@ import { apiConfigSchema } from '../config.js';
 import { AesGcmSealer } from '../infrastructure/aes-gcm-sealer.js';
 import {
   PostgresIntakeReview,
+  PostgresSettingsStore,
   PostgresStaffDirectory,
 } from '../infrastructure/postgres-staff-store.js';
 import { runAddStaff } from './add-staff.js';
@@ -34,6 +35,7 @@ const staff = new StaffService({
   sealer: new AesGcmSealer(c.SEAL_KEYS.reveal(), c.HMAC_KEY.reveal()),
   directory: new PostgresStaffDirectory(db, uuidV7Generator),
   review: new PostgresIntakeReview(db, uuidV7Generator),
+  settings: new PostgresSettingsStore(db, uuidV7Generator),
 });
 const code = await runAddStaff(staff, process.argv.slice(2), (line) => {
   process.stdout.write(`${line}\n`);

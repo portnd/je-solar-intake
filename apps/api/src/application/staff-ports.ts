@@ -1,4 +1,4 @@
-import type { IntakeStatus, StaffRole } from '@je-solar/domain';
+import type { EstimatorSettings, IntakeStatus, StaffRole } from '@je-solar/domain';
 import type { AppError, Result } from '@je-solar/kernel';
 import type { SurveyEstimate } from './ports.js';
 
@@ -115,4 +115,39 @@ export interface IntakeReview {
     actor: StaffActor,
     now: Date,
   ): Promise<ChangeStatusOutcome>;
+}
+
+/** One saved version of the brand's estimator figures (ADR 0003 §7). */
+export interface SettingsVersion {
+  readonly version: number;
+  readonly savedAt: Date;
+  /** The label of the staff member who saved it. */
+  readonly savedBy: string;
+}
+
+export interface CurrentSettings extends SettingsVersion {
+  /** As stored; `null` when the stored figures no longer pass the domain's checks. */
+  readonly estimator: EstimatorSettings | null;
+}
+
+export interface NewSettings {
+  readonly id: string;
+  readonly estimator: EstimatorSettings;
+  /** The version the editor started from (`null` for the first); a newer one means a clash. */
+  readonly basedOnVersion: number | null;
+  readonly actor: StaffActor;
+  readonly now: Date;
+}
+
+export type SaveSettingsOutcome =
+  | { readonly kind: 'saved'; readonly version: number }
+  /** Someone saved a newer version since the editor loaded. */
+  | { readonly kind: 'stale'; readonly currentVersion: number | null }
+  | { readonly kind: 'actor_not_manager' };
+
+/** The estimator settings, append-only: each save is a new version, audited. */
+export interface SettingsStore {
+  current(): Promise<CurrentSettings | null>;
+  history(limit: number): Promise<SettingsVersion[]>;
+  save(settings: NewSettings): Promise<SaveSettingsOutcome>;
 }

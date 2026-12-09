@@ -3,7 +3,9 @@ import {
   DAYTIME_USE,
   ELECTRICAL_PHASES,
   INTAKE_STATUSES,
+  MAX_OFFERS,
   MAX_SURVEY_SLOTS,
+  MAX_TARIFF_TIERS,
   PLANNED_LOADS,
   ROOF_TYPES,
   STAFF_ROLES,
@@ -180,3 +182,46 @@ export const staffUpdateBody = z.strictObject({
   role: z.string().max(20).optional(),
   active: z.boolean().optional(),
 });
+
+// ---- estimator settings (ADR 0003 §7): the domain checks ranges; zod checks the shape.
+const int = z.number().int();
+const estimatorSettings = z.strictObject({
+  yieldWhPerKwpDay: int,
+  yieldVariationBp: int,
+  panelWatt: int,
+  offers: z
+    .array(
+      z.strictObject({
+        systemType: z.enum(SYSTEM_TYPES),
+        watt: int,
+        priceMinSatang: int,
+        priceMaxSatang: int,
+      }),
+    )
+    .max(MAX_OFFERS),
+  daytimeShareBp: z.strictObject({ most: int, some: int, little: int }),
+  plannedLoadKwh: z.strictObject({ ev: int, air_conditioner: int }),
+  tariff: z.strictObject({
+    serviceChargeSatang: int,
+    tiers: z
+      .array(z.strictObject({ uptoKwh: int.nullable(), centisatangPerKwh: int }))
+      .max(MAX_TARIFF_TIERS),
+    ftCentisatangPerKwh: int,
+    vatBasisPoints: int,
+  }),
+  exportCentisatangPerKwh: int,
+});
+
+const settingsVersion = { version: int, savedAt: iso, savedBy: z.string() };
+
+export const staffSettingsResponse = z.object({
+  current: z.object({ ...settingsVersion, estimator: estimatorSettings.nullable() }).nullable(),
+  history: z.array(z.object(settingsVersion)),
+});
+
+export const staffSaveSettingsBody = z.strictObject({
+  basedOnVersion: int.min(1).nullable(),
+  estimator: estimatorSettings,
+});
+
+export const staffSaveSettingsResponse = z.object({ version: int });

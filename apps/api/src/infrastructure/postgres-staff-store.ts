@@ -1,17 +1,27 @@
 import type { Database } from '@je-solar/db';
-import type { IntakeStatus, StaffRole } from '@je-solar/domain';
+import {
+  parseEstimatorSettings,
+  type EstimatorSettings,
+  type IntakeStatus,
+  type StaffRole,
+} from '@je-solar/domain';
 import type { IdGenerator } from '@je-solar/kernel';
 import { sql, type Kysely } from 'kysely';
 import type { SurveyEstimate } from '../application/ports.js';
 import type {
   AddStaffOutcome,
   ChangeStatusOutcome,
+  CurrentSettings,
   IntakeDetail,
   IntakeHistoryEntry,
   IntakeListQuery,
   IntakeReview,
   IntakeSummary,
+  NewSettings,
   NewStaffMember,
+  SaveSettingsOutcome,
+  SettingsStore,
+  SettingsVersion,
   StaffActor,
   StaffDirectory,
   StaffMember,
@@ -25,6 +35,9 @@ type Db = Database extends Kysely<infer T> ? Kysely<T> : never;
 
 /** Serialises allowlist changes, so two managers cannot remove the last manager at once. */
 const STAFF_LOCK = sql`SELECT pg_advisory_xact_lock(hashtextextended('je-solar:survey.staff', 0))`;
+
+/** Serialises settings saves, so two editors cannot both build on the same version. */
+const SETTINGS_LOCK = sql`SELECT pg_advisory_xact_lock(hashtextextended('je-solar:survey.settings', 0))`;
 
 const toNumber = (value: string | number | null): number | null =>
   value === null ? null : Number(value);
@@ -363,5 +376,107 @@ export class PostgresIntakeReview implements IntakeReview {
         details: JSON.stringify(details),
       })
       .execute();
+  }
+}
+
+/** The estimator settings for the staff pages: append-only versions, each save audited. */
+export class PostgresSettingsStore implements SettingsStore {
+  readonly #db: Db;
+  readonly #ids: IdGenerator;
+
+  constructor(db: Db, ids: IdGenerator) {
+    this.#db = db;
+    this.#ids = ids;
+  }
+
+  async current(): Promise<CurrentSettings | null> {
+    const row = await this.#versions(this.#db)
+      .select('settings.estimator')
+      .limit(1)
+      .executeTakeFirst();
+    if (row === undefined) return null;
+    return {
+      version: Number(row.version),
+      savedAt: row.created_at,
+      savedBy: row.label,
+      estimator: storedEstimator(row.estimator),
+    };
+  }
+
+  async history(limit: number): Promise<SettingsVersion[]> {
+    const rows = await this.#versions(this.#db).limit(limit).execute();
+    return rows.map((row) => ({
+      version: Number(row.version),
+      savedAt: row.created_at,
+      savedBy: row.label,
+    }));
+  }
+
+  async save(settings: NewSettings): Promise<SaveSettingsOutcome> {
+    return this.#db.transaction().execute(async (trx) => {
+      await SETTINGS_LOCK.execute(trx);
+      const acting = await trx
+        .selectFrom('survey.staff')
+        .select('id')
+        .where('id', '=', settings.actor.id)
+        .where('active', '=', true)
+        .where('role', '=', 'manager')
+        .executeTakeFirst();
+      if (acting === undefined) return { kind: 'actor_not_manager' } as const;
+      const latest = await trx
+        .selectFrom('survey.settings')
+        .select(['version', 'pea_lookup_enabled'])
+        .orderBy('version', 'desc')
+        .limit(1)
+        .executeTakeFirst();
+      const currentVersion = latest === undefined ? null : Number(latest.version);
+      if (currentVersion !== settings.basedOnVersion) {
+        return { kind: 'stale', currentVersion } as const;
+      }
+      const version = (currentVersion ?? 0) + 1;
+      await trx
+        .insertInto('survey.settings')
+        .values({
+          id: settings.id,
+          version,
+          estimator: JSON.stringify(settings.estimator),
+          // Not edited here (the PEA lookup is not built yet): carried over as it was.
+          pea_lookup_enabled: latest?.pea_lookup_enabled ?? false,
+          created_by: settings.actor.id,
+          created_at: settings.now,
+        })
+        .execute();
+      await trx
+        .insertInto('survey.audit_events')
+        .values({
+          id: this.#ids.next<'AuditEventId'>(),
+          occurred_at: settings.now,
+          actor_kind: 'staff',
+          actor_staff: settings.actor.id,
+          action: 'settings.saved',
+          subject_id: settings.id,
+          details: JSON.stringify({ version }),
+        })
+        .execute();
+      return { kind: 'saved', version } as const;
+    });
+  }
+
+  #versions(db: Db) {
+    return db
+      .selectFrom('survey.settings as settings')
+      .innerJoin('survey.staff as staff', 'staff.id', 'settings.created_by')
+      .select(['settings.version', 'settings.created_at', 'staff.label'])
+      .orderBy('settings.version', 'desc');
+  }
+}
+
+/** Stored figures as the domain accepts them; a bad row shows as `null`, never as figures. */
+function storedEstimator(value: unknown): EstimatorSettings | null {
+  try {
+    const parsed = parseEstimatorSettings(value as EstimatorSettings);
+    return parsed.ok ? parsed.value : null;
+  } catch {
+    return null;
   }
 }

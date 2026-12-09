@@ -108,3 +108,43 @@ export function quoteInputValue(satang: number): string {
     ? String(satang / 100)
     : `${String(Math.trunc(satang / 100))}.${String(rest).padStart(2, '0')}`;
 }
+
+/** Months as Thai years and months, e.g. "5 ปี 7 เดือน" (the customer page's wording). */
+export function formatMonths(months: number): string {
+  const years = Math.floor(months / 12);
+  const rest = months % 12;
+  if (years === 0) return `${String(rest)} เดือน`;
+  if (rest === 0) return `${String(years)} ปี`;
+  return `${String(years)} ปี ${String(rest)} เดือน`;
+}
+
+/** The payback range; a `null` end means the saving never covers the price in the model. */
+export function formatPayback(range: {
+  readonly low: number | null;
+  readonly high: number | null;
+}): string {
+  if (range.low === null) return 'ไม่คืนทุน';
+  if (range.high === null) return `ตั้งแต่ ${formatMonths(range.low)} ขึ้นไป`;
+  if (range.low === range.high) return formatMonths(range.low);
+  return `${formatMonths(range.low)} – ${formatMonths(range.high)}`;
+}
+
+const WHOLE = new Intl.NumberFormat('th-TH', { maximumFractionDigits: 0 });
+
+/** A whole number with thousands separators (`1,257`). */
+export function formatCount(value: number): string {
+  return WHOLE.format(value);
+}
+
+/**
+ * A baht range rounded to whole baht, as the customer page shows an estimate
+ * (`1,638–1,907 บาท`).
+ */
+export function formatWholeBahtRange(range: {
+  readonly low: number;
+  readonly high: number;
+}): string {
+  const low = WHOLE.format(Math.round(range.low / 100));
+  const high = WHOLE.format(Math.round(range.high / 100));
+  return low === high ? `${low} บาท` : `${low}–${high} บาท`;
+}

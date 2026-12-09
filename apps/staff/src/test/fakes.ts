@@ -23,6 +23,8 @@ export function fakeApi(overrides: Partial<Fake<StaffApi>> = {}): Fake<StaffApi>
     updateMember: vi.fn<StaffApi['updateMember']>((id) =>
       ok(MEMBERS.find((m) => m.id === id) ?? MANAGER_MEMBER),
     ),
+    getSettings: vi.fn<StaffApi['getSettings']>(() => ok({ current: null, history: [] })),
+    saveSettings: vi.fn<StaffApi['saveSettings']>(() => ok({ version: 1 })),
     ...overrides,
   };
 }

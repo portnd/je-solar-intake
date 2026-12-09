@@ -3,6 +3,8 @@ import {
   DAYTIME_USE,
   ELECTRICAL_PHASES,
   INTAKE_STATUSES,
+  MAX_OFFERS,
+  MAX_TARIFF_TIERS,
   PLANNED_LOADS,
   ROOF_TYPES,
   STAFF_ROLES,
@@ -117,6 +119,53 @@ export const memberSchema = z.object({
 export const memberListSchema = z.object({
   members: z.array(memberSchema).check(z.maxLength(500)),
 });
+
+/**
+ * The estimator settings: the shape only (whole numbers, closed lists, list lengths). The ranges
+ * are the domain's; the page checks them with `parseEstimatorSettings` before showing a preview.
+ */
+const whole = z.int();
+const estimatorSchema = z.object({
+  yieldWhPerKwpDay: whole,
+  yieldVariationBp: whole,
+  panelWatt: whole,
+  offers: z
+    .array(
+      z.object({
+        systemType: z.enum(SYSTEM_TYPES),
+        watt: whole,
+        priceMinSatang: whole,
+        priceMaxSatang: whole,
+      }),
+    )
+    .check(z.maxLength(MAX_OFFERS)),
+  daytimeShareBp: z.object({ most: whole, some: whole, little: whole }),
+  plannedLoadKwh: z.object({ ev: whole, air_conditioner: whole }),
+  tariff: z.object({
+    serviceChargeSatang: whole,
+    tiers: z
+      .array(z.object({ uptoKwh: z.nullable(whole), centisatangPerKwh: whole }))
+      .check(z.maxLength(MAX_TARIFF_TIERS)),
+    ftCentisatangPerKwh: whole,
+    vatBasisPoints: whole,
+  }),
+  exportCentisatangPerKwh: whole,
+});
+
+const settingsVersionShape = {
+  version: z.int().check(z.positive()),
+  savedAt: instant,
+  savedBy: text(200),
+};
+
+export const settingsViewSchema = z.object({
+  current: z.nullable(
+    z.object({ ...settingsVersionShape, estimator: z.nullable(estimatorSchema) }),
+  ),
+  history: z.array(z.object(settingsVersionShape)).check(z.maxLength(100)),
+});
+
+export const savedSettingsSchema = z.object({ version: z.int().check(z.positive()) });
 
 /** problem+json; only what the page acts on. */
 export const problemSchema = z.object({
