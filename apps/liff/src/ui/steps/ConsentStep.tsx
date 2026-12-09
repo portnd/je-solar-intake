@@ -20,7 +20,7 @@ export function ConsentStep({ config, draft, errors, update, next }: StepProps):
       <ul className="promise">
         <li>
           <SunIcon />
-          <span>ประเมินฟรีจากข้อมูลบ้านของคุณ ไม่ต้องนัดช่าง</span>
+          <span>วิศวกรประเมินให้ฟรี จากหลังคาและค่าไฟของบ้านคุณ</span>
         </li>
         {config.estimatorAvailable ? (
           <li>
@@ -30,7 +30,7 @@ export function ConsentStep({ config, draft, errors, update, next }: StepProps):
         ) : null}
         <li>
           <ChatIcon />
-          <span>วิศวกรตอบกลับในแชต LINE พร้อมนัดสำรวจหน้างานเมื่อคุณพร้อม</span>
+          <span>คุยกับวิศวกรต่อได้ในแชต LINE</span>
         </li>
       </ul>
 

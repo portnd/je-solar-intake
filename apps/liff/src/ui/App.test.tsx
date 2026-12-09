@@ -216,7 +216,7 @@ describe('the survey', () => {
     expect(await screen.findByText('JE-7K3QX')).toBeInTheDocument();
     expect(api.submitIntake).toHaveBeenCalledWith(expect.objectContaining({ surveySlots: [] }));
     expect(
-      await screen.findByText('วิศวกรจะตรวจข้อมูลและส่งผลประเมินให้ในแชตนี้ ภายใน 1 วันทำการ'),
+      await screen.findByText('วิศวกรจะส่งผลประเมินมาในแชตนี้ ภายใน 1 วันทำการ'),
     ).toBeInTheDocument();
     expect(liff.sendText.mock.calls[0]?.[0]).toContain('ยังไม่นัด');
   });
