@@ -10,11 +10,11 @@ internal network with no published port.
 | `survey.je.co.th`     | the LIFF page (nginx, :8080) |
 | `api.survey.je.co.th` | the survey API (:8080)       |
 
-`je.co.th`'s DNS is served by JE's host (Hostatom), not DigitalOcean. Until the two records exist
-there, the app runs on the interim hosts `jesurvey.how.co.th` and `api.jesurvey.how.co.th`
-(`SURVEY_ORIGINS` and `API_ORIGIN` in `.env`). Caddy serves both names. To switch, set the LIFF
-endpoint URL to `https://survey.je.co.th`, set `API_ORIGIN=https://api.survey.je.co.th`, and run
-`deploy/deploy.sh`.
+`je.co.th`'s DNS is served by JE's host (Hostatom DirectAdmin, account `jeera`, DNS Management), not
+DigitalOcean. The two A records were added there on 2026-12-09 and the app moved to the je.co.th
+names the same day. The interim hosts `jesurvey.how.co.th` and `api.jesurvey.how.co.th` still work:
+Caddy serves both names and `SURVEY_ORIGINS` allows both origins, so links opened before the move
+keep working. They can be dropped once nothing uses them.
 
 ## First time
 
