@@ -80,9 +80,10 @@ Forces:
   It covers a bad migration, a bug that damages data or a mistaken change, but not the loss of the
   droplet itself. The founder accepted that risk. A copy off the server, at no cost, can be added
   later without changing the app.
-- **Hostnames.** The `je.co.th` zone is on the same DigitalOcean account. `survey.je.co.th` (the LIFF
-  app) and `api.survey.je.co.th` get A records to the droplet at the first deploy, together with
-  their Caddy site blocks, so the names never reach the shared server before Caddy knows them.
+- **Hostnames.** `survey.je.co.th` (the LIFF app) and `api.survey.je.co.th` point to the droplet.
+  *Amended 2026-12-09:* the `je.co.th` zone turned out to be served by JE's web host (Hostatom), not
+  the DigitalOcean account, so the app first ran on interim `how.co.th` hosts and moved to the
+  je.co.th names once the A records were added at Hostatom. Caddy knew the names before DNS did.
 - **Single brand.** The app serves one business, so there is no `tenant_id` or brand column. The
   application connects with its own role, which owns no tables, has no DELETE grant (except for the
   retention job, §10) and cannot change the schema.
