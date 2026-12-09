@@ -38,18 +38,34 @@ export function parseScaled(
 ): ScaledParse {
   const compact = raw.replaceAll(',', '').replaceAll(' ', '').trim();
   if (compact === '') return { ok: false, reason: 'empty' };
-  const match = /^(?<sign>-?)(?<whole>\d+)(?:\.(?<fraction>\d+))?$/u.exec(compact);
-  const groups = match?.groups;
-  if (groups === undefined) return { ok: false, reason: 'malformed' };
-  const negative = groups['sign'] === '-';
+  // Read by hand, not by a regex on user input (Semgrep regex_dos): [-]digits[.digits].
+  const negative = compact.startsWith('-');
   if (negative && options.signed !== true) return { ok: false, reason: 'malformed' };
-  const fraction = groups['fraction'] ?? '';
+  const parts = (negative ? compact.slice(1) : compact).split('.');
+  const whole = parts[0] ?? '';
+  const fraction = parts[1] ?? '';
+  if (parts.length > 2 || !isDigits(whole) || (parts.length === 2 && !isDigits(fraction))) {
+    return { ok: false, reason: 'malformed' };
+  }
   if (fraction.length > decimals) return { ok: false, reason: 'too_precise' };
-  const digits = `${groups['whole'] ?? ''}${fraction.padEnd(decimals, '0')}`.replace(/^0+/u, '');
+  const digits = withoutLeadingZeros(`${whole}${fraction.padEnd(decimals, '0')}`);
   if (digits.length > MAX_DIGITS) return { ok: false, reason: 'too_large' };
   const magnitude = digits === '' ? 0 : Number(digits);
   // No "-0": a typed "-0.00" is plain zero.
   return { ok: true, value: negative && magnitude !== 0 ? -magnitude : magnitude };
+}
+
+/** One or more ASCII digits. */
+function isDigits(text: string): boolean {
+  if (text === '') return false;
+  for (const char of text) if (char < '0' || char > '9') return false;
+  return true;
+}
+
+function withoutLeadingZeros(digits: string): string {
+  let start = 0;
+  while (start < digits.length && digits[start] === '0') start += 1;
+  return digits.slice(start);
 }
 
 /**
