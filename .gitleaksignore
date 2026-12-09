@@ -1,0 +1,6 @@
+# Known false positives, one gitleaks fingerprint per line (commit:file:rule:line).
+# Add an entry only for a value proven fake; a real secret is rotated, never ignored.
+
+# Fake ArcGIS keys in tests in the first commit of PR 7; replaced in 51c0ae4.
+ea31e908df6b9babf2f1cc25b0087c2f229f47e1:apps/liff/src/config.test.ts:generic-api-key:20
+ea31e908df6b9babf2f1cc25b0087c2f229f47e1:apps/liff/build/env-guard.test.ts:generic-api-key:22
