@@ -17,6 +17,7 @@ export interface FailureText {
 const FORBIDDEN = new Map<string, FailureText>([
   ['not_staff', { title: 'บัญชีนี้ไม่มีสิทธิ์แล้ว', message: 'โหลดหน้าใหม่เพื่อดูรหัสสำหรับส่งให้ผู้ดูแล' }],
   ['needs_manager', { title: 'ต้องเป็นผู้ดูแล', message: 'สิทธิ์ของคุณดูได้อย่างเดียว' }],
+  ['not_manager', { title: 'ต้องเป็นผู้ดูแล', message: 'สิทธิ์ของคุณเปลี่ยนไปแล้ว ลองโหลดหน้าใหม่' }],
   ['cannot_change_own_access', { title: 'เปลี่ยนสิทธิ์ของตัวเองไม่ได้', message: 'ให้ผู้ดูแลคนอื่นเปลี่ยนให้' }],
 ]);
 
@@ -24,6 +25,10 @@ const FORBIDDEN = new Map<string, FailureText>([
 const CONFLICT = new Map<string, FailureText>([
   ['already_staff', { title: 'คนนี้อยู่ในทีมแล้ว', message: 'ดูชื่อเขาได้ในรายชื่อด้านล่าง' }],
   ['last_manager', { title: 'ต้องมีผู้ดูแลอย่างน้อย 1 คน', message: 'เพิ่มผู้ดูแลคนอื่นก่อน แล้วค่อยเปลี่ยนคนนี้' }],
+  [
+    'settings_changed',
+    { title: 'มีคนบันทึกราคาใหม่ระหว่างนี้', message: 'โหลดราคาล่าสุดแล้วแก้อีกครั้ง ที่แก้ไว้จะหายไป' },
+  ],
 ]);
 
 const known = (table: ReadonlyMap<string, FailureText>, reason: string | null) =>

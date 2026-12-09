@@ -3,6 +3,8 @@ import {
   MAX_STAFF_LABEL_CHARS,
   STAFF_ROLES,
   changeStatus,
+  parseEstimatorSettings,
+  type EstimatorSettings,
   type IntakeStatus,
   type StaffRole,
 } from '@je-solar/domain/contract';
@@ -12,6 +14,7 @@ import {
   textLength,
   type IntakeDetail,
   type IntakeSummary,
+  type SettingsVersion,
   type StaffMember,
 } from '../domain/staff.ts';
 
@@ -46,6 +49,8 @@ export interface MockState {
   readonly ids: Map<string, string>;
   readonly members: StaffMember[];
   readonly enrolled: Map<string, string>;
+  /** Saved estimator settings, oldest first; empty until the first save. */
+  readonly settings: (SettingsVersion & { readonly estimator: EstimatorSettings })[];
   readonly pageSize: number;
   readonly now: () => Date;
   readonly newId: () => string;
@@ -239,6 +244,7 @@ export function createMockState(options: {
       { id: VIEWER_ID, label: 'ช่างบี', role: 'viewer', active: true, createdAt: created },
     ],
     enrolled: new Map(),
+    settings: [],
     pageSize: options.pageSize ?? 4,
     now: options.now,
     newId: options.newId,
@@ -368,6 +374,45 @@ function updateMember(
   return ok(next);
 }
 
+/** How many versions the API lists. */
+const SETTINGS_HISTORY_SIZE = 20;
+
+function getSettings(state: MockState): MockResponse {
+  const current = state.settings.at(-1);
+  return ok({
+    current: current ?? null,
+    history: state.settings
+      .slice(-SETTINGS_HISTORY_SIZE)
+      .reverse()
+      .map(({ version, savedAt, savedBy }) => ({ version, savedAt, savedBy })),
+  });
+}
+
+/**
+ * Saves a new version as the API does: the domain checks the figures (its field names come back
+ * as they are), and a save based on an old version is refused with `settings_changed`. The body's
+ * shape is trusted: only the page's own client calls the preview's fake API.
+ */
+function saveSettings(state: MockState, actor: StaffMember, body: unknown): MockResponse {
+  if (!isRecord(body) || !isRecord(body['estimator'])) return problem(400, { field: 'body' });
+  const basedOn = body['basedOnVersion'];
+  const currentVersion = state.settings.at(-1)?.version ?? null;
+  if (basedOn !== currentVersion) return problem(409, { reason: 'settings_changed' });
+  const parsed = parseEstimatorSettings(body['estimator'] as unknown as EstimatorSettings);
+  if (!parsed.ok) {
+    const field = parsed.error.details?.['field'];
+    return problem(400, { field: typeof field === 'string' ? field : 'estimator' });
+  }
+  const version = (currentVersion ?? 0) + 1;
+  state.settings.push({
+    version,
+    savedAt: state.now().toISOString(),
+    savedBy: actor.label,
+    estimator: parsed.value,
+  });
+  return ok({ version }, 201);
+}
+
 /** Answers one request against the in-memory state, as the API would. */
 export function handleMockRequest(request: MockRequest, state: MockState): MockResponse {
   if (request.authorization?.startsWith('Bearer ') !== true) return problem(401);
@@ -396,9 +441,12 @@ export function handleMockRequest(request: MockRequest, state: MockState): MockR
     return index < 0 ? problem(404) : ok(state.surveys[index]);
   }
 
-  if (request.path.startsWith('/v1/staff/members') && !manager) {
+  const settingsPath = request.path === '/v1/staff/settings';
+  if ((request.path.startsWith('/v1/staff/members') || settingsPath) && !manager) {
     return problem(403, { reason: 'needs_manager' });
   }
+  if (route === 'GET /v1/staff/settings') return getSettings(state);
+  if (route === 'POST /v1/staff/settings') return saveSettings(state, actor, request.body);
   if (route === 'GET /v1/staff/members') return ok({ members: state.members });
   if (route === 'POST /v1/staff/members') return addMember(state, request.body);
   const member = /^\/v1\/staff\/members\/(?<id>[^/]+)$/u.exec(request.path)?.groups?.['id'];

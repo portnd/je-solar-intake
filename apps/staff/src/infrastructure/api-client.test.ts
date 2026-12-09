@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { DETAIL, ENROLMENT_CODE, MANAGER, MEMBERS, SUMMARY } from '../test/fixtures.ts';
+import { DETAIL, ENROLMENT_CODE, ESTIMATOR, MANAGER, MEMBERS, SUMMARY } from '../test/fixtures.ts';
 import { createStaffApi, parseRetryAfter, type StaffApiDeps } from './api-client.ts';
 
 const json = (status: number, body: unknown, headers: Record<string, string> = {}): Response =>
@@ -164,6 +164,97 @@ describe('staff members', () => {
     await expect(
       add.api.addMember({ code: ENROLMENT_CODE, label: 'x', role: 'viewer' }),
     ).resolves.toEqual({ ok: false, error: { kind: 'conflict', reason: 'already_staff' } });
+  });
+});
+
+describe('settings', () => {
+  const VIEW = {
+    current: {
+      version: 3,
+      savedAt: '2026-12-09T07:05:00.000Z',
+      savedBy: 'คุณเอ',
+      estimator: ESTIMATOR,
+    },
+    history: [
+      { version: 3, savedAt: '2026-12-09T07:05:00.000Z', savedBy: 'คุณเอ' },
+      { version: 2, savedAt: '2026-12-08T07:05:00.000Z', savedBy: 'คุณเอ' },
+    ],
+  };
+
+  it('reads the figures in use and the recent versions', async () => {
+    const { api, request } = setup(json(200, VIEW));
+    await expect(api.getSettings()).resolves.toEqual({ ok: true, value: VIEW });
+    expect(request().url).toBe('https://api.example/v1/staff/settings');
+    expect(request().init?.method).toBe('GET');
+  });
+
+  it('reads no settings yet, and stored figures that no longer pass', async () => {
+    const empty = setup(json(200, { current: null, history: [] }));
+    await expect(empty.api.getSettings()).resolves.toEqual({
+      ok: true,
+      value: { current: null, history: [] },
+    });
+    const broken = { ...VIEW, current: { ...VIEW.current, estimator: null } };
+    await expect(setup(json(200, broken)).api.getSettings()).resolves.toEqual({
+      ok: true,
+      value: broken,
+    });
+  });
+
+  it('refuses figures that are not whole numbers or an unknown system type', async () => {
+    const fractional = {
+      ...VIEW,
+      current: { ...VIEW.current, estimator: { ...ESTIMATOR, panelWatt: 580.5 } },
+    };
+    await expect(setup(json(200, fractional)).api.getSettings()).resolves.toEqual({
+      ok: false,
+      error: { kind: 'unexpected', status: 200 },
+    });
+    const offers = [{ ...ESTIMATOR.offers[0], systemType: 'off_grid' }];
+    const unknown = { ...VIEW, current: { ...VIEW.current, estimator: { ...ESTIMATOR, offers } } };
+    await expect(setup(json(200, unknown)).api.getSettings()).resolves.toEqual({
+      ok: false,
+      error: { kind: 'unexpected', status: 200 },
+    });
+  });
+
+  it('saves a new version on top of the one it loaded', async () => {
+    const { api, request } = setup(json(201, { version: 4 }));
+    await expect(api.saveSettings(3, ESTIMATOR)).resolves.toEqual({
+      ok: true,
+      value: { version: 4 },
+    });
+    const { url, init, headers } = request();
+    expect(url).toBe('https://api.example/v1/staff/settings');
+    expect(init?.method).toBe('POST');
+    expect(headers.get('Content-Type')).toBe('application/json');
+    expect(init?.body).toBe(JSON.stringify({ basedOnVersion: 3, estimator: ESTIMATOR }));
+  });
+
+  it('sends null as the base of the first save', async () => {
+    const { api, request } = setup(json(201, { version: 1 }));
+    await api.saveSettings(null, ESTIMATOR);
+    expect(request().init?.body).toBe(
+      JSON.stringify({ basedOnVersion: null, estimator: ESTIMATOR }),
+    );
+  });
+
+  it('passes on a save that someone else beat, or a refused field', async () => {
+    const stale = setup(problem(409, { reason: 'settings_changed' }));
+    await expect(stale.api.saveSettings(3, ESTIMATOR)).resolves.toEqual({
+      ok: false,
+      error: { kind: 'conflict', reason: 'settings_changed' },
+    });
+    const refused = setup(problem(400, { field: 'offers.2.priceMaxSatang', reason: 'x' }));
+    await expect(refused.api.saveSettings(3, ESTIMATOR)).resolves.toEqual({
+      ok: false,
+      error: { kind: 'validation', field: 'offers.2.priceMaxSatang' },
+    });
+    const demoted = setup(problem(403, { reason: 'not_manager' }));
+    await expect(demoted.api.saveSettings(3, ESTIMATOR)).resolves.toEqual({
+      ok: false,
+      error: { kind: 'forbidden', reason: 'not_manager' },
+    });
   });
 });
 
