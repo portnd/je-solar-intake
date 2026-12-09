@@ -6,12 +6,18 @@ const nginx = readFileSync(new URL('../nginx.conf', import.meta.url), 'utf8');
 const dockerfile = readFileSync(new URL('../Dockerfile', import.meta.url), 'utf8');
 const compose = readFileSync(new URL('../../../deploy/compose.yaml', import.meta.url), 'utf8');
 
-/** The satellite tile location, from its opening line to its closing brace. */
-function imageryLocation(): string {
-  const start = nginx.indexOf('location ~ "^/tiles/imagery/');
+/** A location block, from its opening line to its closing brace. */
+function block(opening: string): string {
+  const start = nginx.indexOf(opening);
   expect(start).toBeGreaterThan(0);
   return nginx.slice(start, nginx.indexOf('\n    }\n', start));
 }
+
+/** The public satellite route: checks and rate limit, then hands over to the proxy. */
+const imageryLocation = (): string => block('location ~ "^/tiles/imagery/');
+
+/** The proxy itself, reachable only by the internal rewrite. */
+const upstreamLocation = (): string => block('location = /_imagery_upstream {');
 
 describe('satellite tile proxy (nginx.conf)', () => {
   it('takes the key from the build, never hard-coded, and turns off without one', () => {
@@ -44,24 +50,34 @@ describe('satellite tile proxy (nginx.conf)', () => {
     expect(nginx).toMatch(/location \/tiles\/ \{\s+return 404;\s+\}/u);
   });
 
+  it('proxies only from an internal location, after the checks', () => {
+    expect(imageryLocation()).toContain('set $imagery_tile "$tile_z/$tile_y/$tile_x";');
+    expect(imageryLocation()).toContain('rewrite ^ /_imagery_upstream last;');
+    expect(imageryLocation()).not.toContain('proxy_pass');
+    expect(upstreamLocation()).toContain('internal;');
+  });
+
   it('sends Esri no customer header and verifies its certificate', () => {
-    const block = imageryLocation();
+    const block = upstreamLocation();
     expect(block).toContain('proxy_pass_request_headers off;');
     expect(block).toContain('proxy_pass_request_body off;');
     expect(block).toContain('proxy_set_header Referer "https://$host/";');
     expect(block).toContain('proxy_ssl_verify on;');
     expect(block).toContain('proxy_ssl_server_name on;');
     expect(block).toContain(
-      'proxy_pass https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/$tile_z/$tile_y/$tile_x?token=$imagery_key;',
+      'proxy_pass https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/$imagery_tile?token=$imagery_key;',
     );
     expect(block).toContain('proxy_hide_header Set-Cookie;');
   });
 
   it('refuses other sites and rate-limits each customer', () => {
-    const block = imageryLocation();
-    expect(block).toMatch(/if \(\$http_sec_fetch_site = "cross-site"\) \{\s+return 403;/u);
+    expect(imageryLocation()).toMatch(
+      /if \(\$http_sec_fetch_site = "cross-site"\) \{\s+return 403;/u,
+    );
     expect(nginx).toContain('limit_req_zone $binary_remote_addr zone=imagery:1m rate=15r/s;');
-    expect(block).toContain('limit_req zone=imagery burst=120 nodelay;');
+    // The rewrite runs before the rate-limit phase, so the limit sits where the request lands.
+    expect(upstreamLocation()).toContain('limit_req zone=imagery burst=120 nodelay;');
+    expect(imageryLocation()).not.toContain('limit_req');
     expect(nginx).toContain('real_ip_header X-Forwarded-For;');
     expect(nginx).toContain('set_real_ip_from 172.16.0.0/12;');
   });
