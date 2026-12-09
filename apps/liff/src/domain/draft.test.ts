@@ -15,6 +15,9 @@ import {
   maxSlots,
   rejectedFieldMessage,
   roundCoordinate,
+  stepAfter,
+  stepBefore,
+  stepsFor,
   textLength,
   validateStep,
   type SurveyDraft,
@@ -247,5 +250,30 @@ describe('buildIntake', () => {
       field: 'consent',
       message: MESSAGES.consentOutdated,
     });
+  });
+});
+
+describe('the customer path', () => {
+  it('skips the schedule unless the customer asked for a visit', () => {
+    const estimateOnly = draft({ wantsVisit: false });
+    expect(stepsFor(estimateOnly)).not.toContain('schedule');
+    expect(stepAfter('estimate', estimateOnly)).toBe('confirm');
+    expect(stepBefore('confirm', estimateOnly)).toBe('estimate');
+    const visit = draft({ wantsVisit: true });
+    expect(stepsFor(visit)).toEqual(STEPS);
+    expect(stepAfter('estimate', visit)).toBe('schedule');
+    expect(stepBefore('confirm', visit)).toBe('schedule');
+    expect(stepAfter('confirm', visit)).toBe('confirm');
+    expect(stepBefore('consent', visit)).toBe('consent');
+  });
+
+  it('needs dates only for a visit, and never sends dates without one', () => {
+    const estimateOnly = draft({ wantsVisit: false, surveySlots: [] });
+    expect(validateStep('schedule', estimateOnly, CONFIG)).toEqual({});
+    expect(validateStep('schedule', draft({ wantsVisit: true, surveySlots: [] }), CONFIG)).toEqual({
+      surveySlots: MESSAGES.surveySlots,
+    });
+    const built = buildIntake(draft({ wantsVisit: false }), CONFIG, null);
+    expect(built.ok && built.body.surveySlots).toEqual([]);
   });
 });

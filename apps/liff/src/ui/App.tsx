@@ -141,7 +141,7 @@ export function App({
       >
         <Notice tone="error" title={text.title}>
           <p>{text.message}</p>
-          <p>หรือโทรนัดสำรวจกับเราได้โดยตรง</p>
+          <p>หรือโทรหาวิศวกรของเราได้โดยตรง</p>
           <div className="notice__actions">
             <PhoneLink phone={business.phone} />
           </div>
@@ -152,7 +152,7 @@ export function App({
 
   if (boot === 'starting' || configState.status === 'loading') {
     return (
-      <Screen brandName={business.name} title="นัดสำรวจหน้างานฟรี">
+      <Screen brandName={business.name} title="ประเมินโซล่าเซลล์ฟรี">
         <Spinner label="กำลังโหลด…" />
       </Screen>
     );

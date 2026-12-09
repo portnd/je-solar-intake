@@ -16,6 +16,7 @@ export function DoneStep({
   delivery,
   inClient,
   billPhoto,
+  wantsVisit,
   close,
   copy,
 }: {
@@ -26,6 +27,8 @@ export function DoneStep({
   readonly inClient: boolean;
   /** The customer chose to send a photo of the bill in the chat. */
   readonly billPhoto: boolean;
+  /** The customer asked for a site visit; otherwise they asked for the estimate only. */
+  readonly wantsVisit: boolean;
   readonly close: () => void;
   /** Copies text to the clipboard; absent where the browser has no clipboard API. */
   readonly copy: ((text: string) => Promise<void>) | undefined;
@@ -34,7 +37,7 @@ export function DoneStep({
   return (
     <Screen
       brandName={config.business.name}
-      title="ส่งแบบสำรวจเรียบร้อย"
+      title="ส่งข้อมูลให้วิศวกรแล้ว"
       lead="ขอบคุณที่สนใจติดตั้งโซล่าเซลล์กับเรา"
       footer={
         inClient ? (
@@ -56,7 +59,11 @@ export function DoneStep({
       {delivery === 'sending' ? <Spinner label="กำลังส่งข้อมูลเข้าแชต…" /> : null}
       {delivery === 'sent' ? (
         <Notice tone="success" title="ส่งข้อมูลเข้าแชตแล้ว">
-          <p>รอวิศวกรตอบกลับในแชตนี้ เพื่อยืนยันวันนัดสำรวจ</p>
+          <p>
+            {wantsVisit
+              ? 'รอวิศวกรตอบกลับในแชตนี้ เพื่อยืนยันวันนัดสำรวจ'
+              : 'วิศวกรจะตรวจข้อมูลและส่งผลประเมินให้ในแชตนี้ ภายใน 1 วันทำการ'}
+          </p>
         </Notice>
       ) : null}
       {billPhoto ? (

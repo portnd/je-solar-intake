@@ -2,6 +2,8 @@ import {
   EMPTY_DRAFT,
   FIELD_KEYS,
   STEPS,
+  stepAfter,
+  stepBefore,
   validateStep,
   type FieldErrors,
   type FieldKey,
@@ -99,14 +101,11 @@ export function wizardReducer(state: WizardState, action: WizardAction): WizardS
     case 'next': {
       const errors = validateStep(state.step, state.draft, action.config);
       if (Object.keys(errors).length > 0) return { ...state, errors };
-      const index = STEPS.indexOf(state.step);
-      const step = STEPS[index + 1] ?? state.step;
-      return { ...state, step, errors: {} };
+      return { ...state, step: stepAfter(state.step, state.draft), errors: {} };
     }
     case 'back': {
       if (state.submission.status === 'pending' || state.submission.status === 'done') return state;
-      const index = STEPS.indexOf(state.step);
-      return { ...state, step: STEPS[Math.max(0, index - 1)] ?? 'consent', errors: {} };
+      return { ...state, step: stepBefore(state.step, state.draft), errors: {} };
     }
     case 'goto':
       if (state.submission.status === 'pending' || state.submission.status === 'done') return state;
