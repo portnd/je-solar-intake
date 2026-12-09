@@ -69,8 +69,8 @@ export default tseslint.config(
     },
   },
   {
-    // The LIFF app runs in the browser: React's rules of hooks, browser globals.
-    files: ['apps/liff/src/**/*.{ts,tsx}'],
+    // The LIFF app and the staff pages run in the browser: React's rules of hooks, browser globals.
+    files: ['apps/liff/src/**/*.{ts,tsx}', 'apps/staff/src/**/*.{ts,tsx}'],
     ...reactHooks.configs.flat.recommended,
     languageOptions: { globals: globals.browser },
   },

@@ -67,6 +67,30 @@ module.exports = {
       },
     },
     {
+      name: 'browser-ui-through-ports',
+      severity: 'error',
+      comment:
+        'The browser apps (apps/liff, apps/staff): pages see the API and LIFF only as port types; ' +
+        'main.tsx, the composition root, picks the adapters (ADR 0002, ADR 0003).',
+      from: { path: '^apps/(liff|staff)/src/ui/', pathNot: '\\.test\\.tsx?$' },
+      to: {
+        path: '^apps/(liff|staff)/src/infrastructure/',
+        dependencyTypesNot: ['type-only'],
+      },
+    },
+    {
+      name: 'browser-mocks-only-from-main',
+      severity: 'error',
+      comment:
+        'The LIFF and API mocks load only from main.tsx, behind the build-time VITE_LIFF_MOCK ' +
+        'check, so a production bundle never contains them.',
+      from: {
+        path: '^apps/(liff|staff)/src/',
+        pathNot: ['^apps/(liff|staff)/src/main\\.tsx$', '\\.test\\.tsx?$'],
+      },
+      to: { path: '^apps/(liff|staff)/src/infrastructure/mock-[^/]+\\.ts$' },
+    },
+    {
       name: 'not-to-dev-dep',
       severity: 'error',
       comment: 'Production code must not import devDependencies.',
