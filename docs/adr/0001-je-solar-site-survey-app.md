@@ -81,7 +81,7 @@ Forces:
   droplet itself. The founder accepted that risk. A copy off the server, at no cost, can be added
   later without changing the app.
 - **Hostnames.** `survey.je.co.th` (the LIFF app) and `api.survey.je.co.th` point to the droplet.
-  *Amended 2026-12-09:* the `je.co.th` zone turned out to be served by JE's web host (Hostatom), not
+  _Amended 2026-12-09:_ the `je.co.th` zone turned out to be served by JE's web host (Hostatom), not
   the DigitalOcean account, so the app first ran on interim `how.co.th` hosts and moved to the
   je.co.th names once the A records were added at Hostatom. Caddy knew the names before DNS did.
 - **Single brand.** The app serves one business, so there is no `tenant_id` or brand column. The
