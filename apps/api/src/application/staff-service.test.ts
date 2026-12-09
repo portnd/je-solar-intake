@@ -1,6 +1,6 @@
 import { AppError, err, uuidV7Generator } from '@je-solar/kernel';
 import { describe, expect, it, vi } from 'vitest';
-import { fixedClock } from '../../test/support.js';
+import { SETTINGS, fixedClock } from '../../test/support.js';
 import type { CustomerSealer } from './ports.js';
 import type { IntakeReview, SettingsStore, StaffActor, StaffDirectory } from './staff-ports.js';
 import { MAX_STAFF_NOTE_CHARS, STAFF_PAGE_SIZE, StaffService } from './staff-service.js';
@@ -185,5 +185,32 @@ describe('StaffService', () => {
       kind: 'not_staff',
       enrolmentCode: Buffer.from(`U${'b'.repeat(31)}`).toString('base64url'),
     });
+  });
+
+  it('checks settings before the store sees them and maps the store’s refusals', async () => {
+    const save = vi
+      .fn()
+      .mockResolvedValueOnce({ kind: 'actor_not_manager' })
+      .mockResolvedValueOnce({ kind: 'stale', currentVersion: 4 });
+    const { staff } = service({ settings: { save } });
+    expect(reason(await staff.getSettings(VIEWER))).toEqual(['FORBIDDEN', 'needs_manager']);
+    expect(
+      reason(await staff.saveSettings(VIEWER, { basedOnVersion: null, estimator: SETTINGS })),
+    ).toEqual(['FORBIDDEN', 'needs_manager']);
+    const invalid = await staff.saveSettings(MANAGER, {
+      basedOnVersion: null,
+      estimator: { ...SETTINGS, offers: [] },
+    });
+    expect(invalid.ok ? null : invalid.error.details).toMatchObject({ field: 'offers' });
+    expect(save).not.toHaveBeenCalled();
+    expect(
+      reason(await staff.saveSettings(MANAGER, { basedOnVersion: 3, estimator: SETTINGS })),
+    ).toEqual(['FORBIDDEN', 'not_manager']);
+    expect(
+      reason(await staff.saveSettings(MANAGER, { basedOnVersion: 3, estimator: SETTINGS })),
+    ).toEqual(['CONFLICT', 'settings_changed']);
+    expect(save).toHaveBeenLastCalledWith(
+      expect.objectContaining({ basedOnVersion: 3, actor: MANAGER, estimator: SETTINGS }),
+    );
   });
 });

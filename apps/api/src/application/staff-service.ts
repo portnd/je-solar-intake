@@ -294,7 +294,7 @@ export class StaffService {
       case 'stale':
         return err(
           new AppError('CONFLICT', 'The settings changed since they were loaded', {
-            details: { reason: 'settings_changed', currentVersion: outcome.currentVersion },
+            details: { reason: 'settings_changed' },
           }),
         );
       case 'actor_not_manager':

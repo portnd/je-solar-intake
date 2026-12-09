@@ -175,6 +175,20 @@ Each read writes `intake.viewed`. An unknown or malformed reference is `404`.
   - Changing your own role or access is `403` `cannot_change_own_access`.
   - Leaving no active manager is `409` `last_manager`.
 
+## Estimator settings (manager)
+
+- `GET /v1/staff/settings` returns:
+  - `current`: `{ version, savedAt, savedBy, estimator }` or `null` if none saved yet.
+    `estimator` is `null` when the stored figures no longer pass the domain's checks.
+  - `history`: the latest 20 versions as `{ version, savedAt, savedBy }`, newest first.
+- `POST /v1/staff/settings` with `{ basedOnVersion, estimator }` answers `201` `{ version }`.
+  - `basedOnVersion` is the version the editor loaded, or `null` for the first.
+  - `estimator` has the shape of `EstimatorSettings` (packages/domain `estimator.ts`). Unknown
+    keys are refused. Money is in satang, per-kWh rates in centisatang, shares in basis points.
+  - A figure the domain refuses is `400` with `details.field`, such as `offers.2.priceMaxSatang`.
+  - A newer version saved in between is `409` `settings_changed`.
+  - Estimates use the new version from the next request on.
+
 The first manager is added on the server:
 
 `docker compose run --rm api node dist/cli/add-staff-main.js --code <code> --label <name>`

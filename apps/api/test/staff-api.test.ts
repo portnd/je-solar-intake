@@ -2,11 +2,14 @@ import { CONSENT_VERSION } from '@je-solar/domain';
 import { uuidV7Generator } from '@je-solar/kernel';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PostgresStaffDirectory } from '../src/infrastructure/postgres-staff-store.js';
+import { PostgresSettingsReader } from '../src/infrastructure/postgres-survey-store.js';
 import { runAddStaff } from '../src/cli/add-staff.js';
 import {
+  SETTINGS,
   bearer,
   isolatedDatabase,
   lineUserId,
+  silentLogger,
   testApi,
   withAdmin,
   type IsolatedDatabase,
@@ -14,6 +17,13 @@ import {
 } from './support.js';
 
 const STAFF_ORIGIN = 'https://staff.survey.je.co.th';
+
+const ESTIMATE_ANSWERS = {
+  usage: { kind: 'bill_amount', amountSatang: 300_000 },
+  daytimeUse: 'some',
+  plannedLoads: [],
+  batteryInterest: 'unsure',
+};
 
 const intake = (note: string | null) => ({
   consentVersion: CONSENT_VERSION,
@@ -67,7 +77,11 @@ describe('staff API (ADR 0003)', { shuffle: false }, () => {
 
   beforeAll(async () => {
     iso = await isolatedDatabase('staff');
-    api = await testApi({ db: iso.db });
+    // The real reader, so a saved version prices the next estimate (no stub in between).
+    api = await testApi({
+      db: iso.db,
+      settings: new PostgresSettingsReader(iso.db, silentLogger()),
+    });
     for (const note of ['โทรก่อนเข้า', null, 'บ่ายสะดวก']) {
       const customer = lineUserId();
       const response = await api.app.inject({
@@ -290,6 +304,105 @@ describe('staff API (ADR 0003)', { shuffle: false }, () => {
     });
     expect(dup.status).toBe(409);
     expect(dup.body['details']).toEqual({ reason: 'already_staff' });
+  });
+
+  it('lets a manager set the estimator figures, versioned and audited, used at once', async () => {
+    const empty = await call('GET', '/v1/staff/settings', owner);
+    expect(empty.body).toEqual({ current: null, history: [] });
+    expect((await call('GET', '/v1/staff/settings', helper)).status).toBe(403);
+    expect(
+      (
+        await call('POST', '/v1/staff/settings', helper, {
+          basedOnVersion: null,
+          estimator: SETTINGS,
+        })
+      ).status,
+    ).toBe(403);
+
+    const before = await api.app.inject({
+      method: 'POST',
+      url: '/v1/survey/estimate',
+      headers: { authorization: bearer(stranger), 'content-type': 'application/json' },
+      payload: JSON.stringify(ESTIMATE_ANSWERS),
+    });
+    expect(before.json<{ estimate: { kind: string } }>().estimate.kind).toBe('unavailable');
+
+    const bad = await call('POST', '/v1/staff/settings', owner, {
+      basedOnVersion: null,
+      estimator: { ...SETTINGS, daytimeShareBp: { most: 3_000, some: 5_000, little: 7_000 } },
+    });
+    expect(bad.status).toBe(400);
+    expect(bad.body['details']).toMatchObject({ field: 'daytimeShareBp' });
+    const extra = await call('POST', '/v1/staff/settings', owner, {
+      basedOnVersion: null,
+      estimator: { ...SETTINGS, secret: 1 },
+    });
+    expect(extra.status).toBe(400);
+
+    const first = await call('POST', '/v1/staff/settings', owner, {
+      basedOnVersion: null,
+      estimator: SETTINGS,
+    });
+    expect(first).toEqual({ status: 201, body: { version: 1 } });
+    const stale = await call('POST', '/v1/staff/settings', owner, {
+      basedOnVersion: null,
+      estimator: SETTINGS,
+    });
+    expect(stale.status).toBe(409);
+    expect(stale.body['details']).toEqual({ reason: 'settings_changed' });
+    const second = await call('POST', '/v1/staff/settings', owner, {
+      basedOnVersion: 1,
+      estimator: { ...SETTINGS, panelWatt: 580 },
+    });
+    expect(second.body).toEqual({ version: 2 });
+
+    const now = await call('GET', '/v1/staff/settings', owner);
+    expect(now.body).toMatchObject({
+      current: { version: 2, savedBy: 'เจ้าของ', estimator: { ...SETTINGS, panelWatt: 580 } },
+      history: [
+        { version: 2, savedBy: 'เจ้าของ' },
+        { version: 1, savedBy: 'เจ้าของ' },
+      ],
+    });
+
+    const after = await api.app.inject({
+      method: 'POST',
+      url: '/v1/survey/estimate',
+      headers: { authorization: bearer(stranger), 'content-type': 'application/json' },
+      payload: JSON.stringify(ESTIMATE_ANSWERS),
+    });
+    expect(after.json<{ estimate: { kind: string } }>().estimate.kind).toBe('estimate');
+
+    const audits = await withAdmin(iso.adminUrl, (client) =>
+      client.query<{ details: unknown }>(
+        "SELECT details FROM survey.audit_events WHERE action = 'settings.saved' ORDER BY occurred_at",
+      ),
+    );
+    expect(audits.rows.map((row) => row.details)).toEqual([{ version: 1 }, { version: 2 }]);
+  });
+
+  it('shows stored figures the domain no longer accepts as none, never as figures', async () => {
+    await withAdmin(iso.adminUrl, async (client) => {
+      const row = await client.query<{ id: string }>(
+        "SELECT id FROM survey.staff WHERE label = 'เจ้าของ'",
+      );
+      await client.query(
+        `INSERT INTO survey.settings (id, version, estimator, pea_lookup_enabled, created_by)
+         VALUES ($1, 3, $2, false, $3)`,
+        [
+          uuidV7Generator.next<'SettingsId'>(),
+          JSON.stringify({ panelWatt: 'big' }),
+          row.rows[0]?.id,
+        ],
+      );
+    });
+    const shown = await call('GET', '/v1/staff/settings', owner);
+    expect(shown.body['current']).toMatchObject({ version: 3, estimator: null });
+    const fixed = await call('POST', '/v1/staff/settings', owner, {
+      basedOnVersion: 3,
+      estimator: SETTINGS,
+    });
+    expect(fixed.body).toEqual({ version: 4 });
   });
 
   it('changes members but never the acting manager’s own access', async () => {
