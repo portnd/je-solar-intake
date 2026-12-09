@@ -4,7 +4,7 @@ import { formatBahtRange, formatKw, formatPayback } from '../../domain/money.ts'
 import type { SurveyConfig } from '../../domain/survey.ts';
 import { failureText } from '../messages.ts';
 import type { EstimateState } from '../state.ts';
-import { Button, Notice, PhoneLink, Spinner, StepActions } from '../components/controls.tsx';
+import { Button, Notice, PhoneLink, Spinner } from '../components/controls.tsx';
 import { ChatIcon } from '../components/icons.tsx';
 import { Screen, type ProgressProps } from '../components/Layout.tsx';
 
@@ -80,14 +80,15 @@ export function EstimateStep({
   progress,
   estimate,
   back,
-  next,
+  choose,
   retry,
 }: {
   readonly config: SurveyConfig;
   readonly progress: ProgressProps | undefined;
   readonly estimate: EstimateState;
   readonly back: () => void;
-  readonly next: () => void;
+  /** Goes on: `false` sends the answers for a free estimate, `true` books a site visit first. */
+  readonly choose: (wantsVisit: boolean) => void;
   readonly retry: () => void;
 }): ReactNode {
   let body: ReactNode;
@@ -126,10 +127,38 @@ export function EstimateStep({
       title="ประเมินเบื้องต้น"
       lead="จากข้อมูลที่คุณตอบ"
       footer={
-        <StepActions onBack={back} onNext={next} nextLabel="เลือกวันนัดสำรวจ" nextDisabled={loading} />
+        <div className="actions__stack">
+          <Button
+            onClick={() => {
+              choose(false);
+            }}
+            disabled={loading}
+            wide
+          >
+            ส่งให้วิศวกรประเมินฟรี
+          </Button>
+          <div className="actions__row">
+            <Button variant="secondary" onClick={back}>
+              <span aria-hidden="true">‹</span> ย้อนกลับ
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                choose(true);
+              }}
+              disabled={loading}
+              wide
+            >
+              นัดสำรวจหน้างาน
+            </Button>
+          </div>
+        </div>
       }
     >
       {body}
+      <p className="next-hint">
+        ส่งข้อมูลนี้ให้วิศวกรตรวจและตอบกลับในแชตได้เลยโดยไม่ต้องนัด หรือถ้าพร้อมแล้ว จะนัดวิศวกรเข้าสำรวจหน้างานก็ได้
+      </p>
     </Screen>
   );
 }

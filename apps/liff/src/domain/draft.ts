@@ -48,6 +48,11 @@ export interface SurveyDraft {
   readonly daytimeUse: DaytimeUse | null;
   readonly plannedLoads: readonly PlannedLoad[];
   readonly batteryInterest: BatteryInterest | null;
+  /**
+   * The free estimate needs no visit (ADR 0001 §8, amended 2026-12-09). `true` once the customer
+   * asks for a site visit on the estimate step; only then is the schedule step shown and sent.
+   */
+  readonly wantsVisit: boolean;
   readonly surveySlots: readonly SurveySlot[];
   readonly note: string;
 }
@@ -63,9 +68,27 @@ export const EMPTY_DRAFT: SurveyDraft = {
   daytimeUse: null,
   plannedLoads: [],
   batteryInterest: null,
+  wantsVisit: false,
   surveySlots: [],
   note: '',
 };
+
+/** The steps this customer walks: the schedule only when they asked for a visit. */
+export function stepsFor(draft: SurveyDraft): readonly Step[] {
+  return draft.wantsVisit ? STEPS : STEPS.filter((step) => step !== 'schedule');
+}
+
+/** The step after `step` on this customer's path (the last step stays put). */
+export function stepAfter(step: Step, draft: SurveyDraft): Step {
+  const steps = stepsFor(draft);
+  return steps[steps.indexOf(step) + 1] ?? step;
+}
+
+/** The step before `step` on this customer's path (the first step stays put). */
+export function stepBefore(step: Step, draft: SurveyDraft): Step {
+  const steps = stepsFor(draft);
+  return steps[Math.max(0, steps.indexOf(step) - 1)] ?? 'consent';
+}
 
 /** Every field that can carry a message, in screen order. */
 export const FIELD_KEYS = [
@@ -190,7 +213,10 @@ export function validateStep(step: Step, draft: SurveyDraft, config: SurveyConfi
     case 'estimate':
       break;
     case 'schedule':
-      if (draft.surveySlots.length === 0 || draft.surveySlots.length > maxSlots(config)) {
+      if (
+        draft.wantsVisit &&
+        (draft.surveySlots.length === 0 || draft.surveySlots.length > maxSlots(config))
+      ) {
         errors.surveySlots = MESSAGES.surveySlots;
       }
       if (textLength(draft.note) > MAX_CUSTOMER_NOTE_CHARS) errors.note = MESSAGES.note;
@@ -333,7 +359,10 @@ export function buildIntake(
     batteryInterest: draft.batteryInterest,
     phase: draft.phase,
     usage,
-    surveySlots: draft.surveySlots.map((slot) => ({ date: slot.date, window: slot.window })),
+    // Dates picked before the customer chose the estimate only are not sent.
+    surveySlots: draft.wantsVisit
+      ? draft.surveySlots.map((slot) => ({ date: slot.date, window: slot.window }))
+      : [],
     note: optional(draft.note),
     ...(source === null ? {} : { source }),
   };

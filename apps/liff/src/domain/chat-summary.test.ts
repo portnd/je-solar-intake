@@ -19,7 +19,7 @@ describe('buildChatSummary', () => {
     });
     expect(text).toBe(
       [
-        'แบบสำรวจหน้างานโซล่าเซลล์',
+        'ขอประเมินและนัดสำรวจหน้างานโซล่าเซลล์',
         'รหัสอ้างอิง: JE-7K3QX',
         '',
         'ตำแหน่งบ้าน: https://maps.google.com/?q=18.338188,99.542938',
@@ -65,6 +65,14 @@ describe('buildChatSummary', () => {
       estimate: { kind: 'unavailable', reason: 'no_usage' },
     });
     expect(photo).toContain('ค่าไฟต่อเดือน: จะส่งรูปบิลค่าไฟในแชตนี้');
+    const estimateOnly = buildChatSummary({
+      referenceCode: 'JE-7K3QX',
+      body: body({ surveySlots: [] }),
+      estimate: null,
+    });
+    expect(estimateOnly.split('\n')[0]).toBe('ขอประเมินระบบโซล่าเซลล์');
+    expect(estimateOnly).toContain('นัดสำรวจหน้างาน: ยังไม่นัด ขอผลประเมินในแชตก่อน');
+    expect(estimateOnly).not.toContain('วันที่สะดวกให้สำรวจ');
     expect(text).toContain('แผนเพิ่มอุปกรณ์: ไม่มี');
   });
 

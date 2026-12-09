@@ -205,6 +205,13 @@ are rounded to 6 decimals and must fall inside Thailand's bounding box.
 - **Steps:** consent → house pin → roof type → electricity (PEA lookup or bill amount) → household
   answers → estimate → preferred survey dates (morning or afternoon, at most three, within 60 days)
   → confirmation with the reference code.
+  - _Amended 2026-12-09 (founder): the free offer is the estimate, not the site visit._ A visit
+    costs JE a drive, and few free visits became sales. So the estimate step offers "send to the
+    engineer for a free estimate", which goes straight to confirmation with no survey dates, and
+    "book a site visit", which goes to the dates step. The chat summary says which one the
+    customer asked for. The app does not say whether a visit is free: that is JE's decision. The
+    API and schema already allowed zero dates. The instant number still needs JE's estimator
+    figures (§4); without them the engineer replies in the chat.
 
 ### 9. Telling the engineer, and the staff side
 

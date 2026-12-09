@@ -189,6 +189,7 @@ export function Wizard({
         delivery={state.submission.delivery}
         inClient={liff.isInClient()}
         billPhoto={state.draft.usageKind === 'bill_photo'}
+        wantsVisit={state.draft.wantsVisit}
         close={() => {
           liff.closeWindow();
         }}
@@ -232,7 +233,10 @@ export function Wizard({
           progress={common.progress}
           estimate={estimate}
           back={common.back}
-          next={common.next}
+          choose={(wantsVisit) => {
+            dispatch({ type: 'update', patch: { wantsVisit } });
+            dispatch({ type: 'next', config });
+          }}
           retry={() => {
             if (request !== null && requestKey !== null) void loadEstimate(request, requestKey);
           }}

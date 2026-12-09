@@ -23,7 +23,7 @@ export const ROOF_HINTS: Readonly<Record<RoofType, string>> = {
   tile: 'หลังคาลอนกระเบื้องซีเมนต์หรือดินเผา',
   metal_sheet: 'แผ่นเหล็กรีดลอน มักพบในบ้านใหม่และโกดัง',
   concrete_deck: 'หลังคาเรียบ เดินขึ้นไปได้',
-  unsure: 'วิศวกรจะดูให้ตอนสำรวจ',
+  unsure: 'วิศวกรจะดูจากภาพดาวเทียมให้',
 };
 
 export const PHASE_LABELS: Readonly<Record<ElectricalPhase, string>> = {

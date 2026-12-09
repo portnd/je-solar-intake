@@ -77,7 +77,7 @@ function usageLine(usage: IntakeBody['usage']): string {
 function compose(input: ChatSummaryInput, addressNote: string | null, note: string | null): string {
   const { body, estimate } = input;
   const lines = [
-    'แบบสำรวจหน้างานโซล่าเซลล์',
+    body.surveySlots.length === 0 ? 'ขอประเมินระบบโซล่าเซลล์' : 'ขอประเมินและนัดสำรวจหน้างานโซล่าเซลล์',
     `รหัสอ้างอิง: ${input.referenceCode ?? REFERENCE_PLACEHOLDER}`,
     '',
     `ตำแหน่งบ้าน: ${mapLink(body.location)}`,
@@ -95,9 +95,17 @@ function compose(input: ChatSummaryInput, addressNote: string | null, note: stri
     }`,
     `แบตเตอรี่: ${labelOf(BATTERY_LABELS, body.batteryInterest)}`,
     '',
-    'วันที่สะดวกให้สำรวจ:',
-    ...[...body.surveySlots].sort((a, b) => slotOrder(a).localeCompare(slotOrder(b))).map(slotLine),
   );
+  if (body.surveySlots.length === 0) {
+    lines.push('นัดสำรวจหน้างาน: ยังไม่นัด ขอผลประเมินในแชตก่อน');
+  } else {
+    lines.push(
+      'วันที่สะดวกให้สำรวจ:',
+      ...[...body.surveySlots]
+        .sort((a, b) => slotOrder(a).localeCompare(slotOrder(b)))
+        .map(slotLine),
+    );
+  }
   if (note !== null) lines.push('', `หมายเหตุ: ${note}`);
   if (estimate?.kind === 'estimate') {
     lines.push(

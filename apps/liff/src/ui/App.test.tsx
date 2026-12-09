@@ -86,7 +86,7 @@ const click = async (user: UserEvent, name: string | RegExp): Promise<void> => {
 };
 
 async function passConsent(user: UserEvent): Promise<void> {
-  await screen.findByRole('heading', { name: 'นัดสำรวจหน้างานติดตั้งโซล่าเซลล์ฟรี' });
+  await screen.findByRole('heading', { name: 'ประเมินระบบโซล่าเซลล์ฟรี' });
   await user.click(screen.getByRole('checkbox'));
   await click(user, 'เริ่มเลย');
 }
@@ -143,7 +143,7 @@ async function walkToEstimate(user: UserEvent, bill: BillAnswer = '2,500'): Prom
 
 async function walkToConfirm(user: UserEvent, bill: BillAnswer = '2,500'): Promise<void> {
   await walkToEstimate(user, bill);
-  await click(user, 'เลือกวันนัดสำรวจ');
+  await click(user, 'นัดสำรวจหน้างาน');
   await passSchedule(user);
   await screen.findByRole('heading', { name: 'ตรวจสอบก่อนส่ง' });
 }
@@ -163,7 +163,7 @@ describe('the survey', () => {
       plannedLoads: ['ev'],
       batteryInterest: 'unsure',
     });
-    await click(user, 'เลือกวันนัดสำรวจ');
+    await click(user, 'นัดสำรวจหน้างาน');
     await passSchedule(user);
     await screen.findByRole('heading', { name: 'ตรวจสอบก่อนส่ง' });
     expect(screen.getByText('ข้อความนี้จะถูกส่งในแชตถึง JE Solar')).toBeInTheDocument();
@@ -196,6 +196,46 @@ describe('the survey', () => {
     expect(sent).toBe(shown.replace('(ได้รับหลังกดส่ง)', 'JE-7K3QX'));
     await click(user, 'กลับไปที่แชต');
     expect(liff.closeWindow).toHaveBeenCalled();
+  });
+
+  it('sends a free estimate request with no visit, straight from the estimate', async () => {
+    const { api, liff, user } = setup();
+    await walkToEstimate(user);
+    expect(await screen.findByText('5 kW')).toBeInTheDocument();
+    await click(user, 'ส่งให้วิศวกรประเมินฟรี');
+    await screen.findByRole('heading', { name: 'ตรวจสอบก่อนส่ง' });
+    const shown = preview();
+    expect(shown).toContain('ขอประเมินระบบโซล่าเซลล์');
+    expect(shown).toContain('นัดสำรวจหน้างาน: ยังไม่นัด ขอผลประเมินในแชตก่อน');
+    expect(shown).not.toContain('วันที่สะดวกให้สำรวจ');
+    // Back from the confirm screen skips the schedule the customer never saw.
+    await click(user, 'ย้อนกลับ');
+    expect(screen.getByRole('heading', { name: 'ประเมินเบื้องต้น' })).toBeInTheDocument();
+    await click(user, 'ส่งให้วิศวกรประเมินฟรี');
+    await click(user, 'ยืนยันและส่ง');
+    expect(await screen.findByText('JE-7K3QX')).toBeInTheDocument();
+    expect(api.submitIntake).toHaveBeenCalledWith(expect.objectContaining({ surveySlots: [] }));
+    expect(
+      await screen.findByText('วิศวกรจะตรวจข้อมูลและส่งผลประเมินให้ในแชตนี้ ภายใน 1 วันทำการ'),
+    ).toBeInTheDocument();
+    expect(liff.sendText.mock.calls[0]?.[0]).toContain('ยังไม่นัด');
+  });
+
+  it('drops dates picked for a visit when the customer then asks for the estimate only', async () => {
+    const { api, user } = setup();
+    await walkToEstimate(user);
+    await screen.findByText('5 kW');
+    await click(user, 'นัดสำรวจหน้างาน');
+    await passSchedule(user);
+    await screen.findByRole('heading', { name: 'ตรวจสอบก่อนส่ง' });
+    expect(preview()).toContain('วันที่สะดวกให้สำรวจ:');
+    await click(user, 'ย้อนกลับ');
+    await click(user, 'ย้อนกลับ');
+    expect(screen.getByRole('heading', { name: 'ประเมินเบื้องต้น' })).toBeInTheDocument();
+    await click(user, 'ส่งให้วิศวกรประเมินฟรี');
+    await click(user, 'ยืนยันและส่ง');
+    await screen.findByText('JE-7K3QX');
+    expect(api.submitIntake).toHaveBeenCalledWith(expect.objectContaining({ surveySlots: [] }));
   });
 
   it('takes the bill from the slider, and the box follows it', async () => {
@@ -236,7 +276,7 @@ describe('the survey', () => {
     await user.click(screen.getByRole('radio', { name: /บางส่วน/u }));
     await click(user, 'ถัดไป');
     await passHousehold(user);
-    await click(user, 'เลือกวันนัดสำรวจ');
+    await click(user, 'นัดสำรวจหน้างาน');
     await passSchedule(user);
     await screen.findByRole('heading', { name: 'ตรวจสอบก่อนส่ง' });
     expect(preview()).toContain('ค่าไฟต่อเดือน: จะส่งรูปบิลค่าไฟในแชตนี้');
@@ -376,12 +416,10 @@ describe('the survey', () => {
     });
     const { user } = setup({ api });
     await walkToEstimate(user);
-    await click(user, 'เลือกวันนัดสำรวจ');
+    await click(user, 'นัดสำรวจหน้างาน');
     await passSchedule(user);
     expect(await screen.findByText(MESSAGES.consentOutdated)).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { name: 'นัดสำรวจหน้างานติดตั้งโซล่าเซลล์ฟรี' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'ประเมินระบบโซล่าเซลล์ฟรี' })).toBeInTheDocument();
   });
 });
 
@@ -396,7 +434,7 @@ describe('the estimate step', () => {
     await walkToEstimate(user);
     expect(screen.getByText('วิศวกรจะประเมินและตอบกลับใน LINE')).toBeInTheDocument();
     expect(api.estimate).not.toHaveBeenCalled();
-    await click(user, 'เลือกวันนัดสำรวจ');
+    await click(user, 'นัดสำรวจหน้างาน');
     await passSchedule(user);
     await screen.findByRole('heading', { name: 'ตรวจสอบก่อนส่ง' });
     expect(preview()).not.toContain('ราคาเบื้องต้น');
@@ -463,7 +501,7 @@ describe('the estimate step', () => {
 describe('the steps', () => {
   it('blocks each step until it is answered, with messages at the fields', async () => {
     const { user } = setup();
-    await screen.findByRole('heading', { name: 'นัดสำรวจหน้างานติดตั้งโซล่าเซลล์ฟรี' });
+    await screen.findByRole('heading', { name: 'ประเมินระบบโซล่าเซลล์ฟรี' });
     await click(user, 'เริ่มเลย');
     expect(screen.getByText(MESSAGES.consent)).toBeInTheDocument();
     await user.click(screen.getByRole('checkbox'));
@@ -489,7 +527,7 @@ describe('the steps', () => {
     await click(user, 'ถัดไป');
     expect(screen.getByText(MESSAGES.batteryInterest)).toBeInTheDocument();
     await passHousehold(user);
-    await click(user, 'เลือกวันนัดสำรวจ');
+    await click(user, 'นัดสำรวจหน้างาน');
     await click(user, 'ตรวจสอบข้อมูล');
     expect(screen.getByText(MESSAGES.surveySlots)).toBeInTheDocument();
   });
@@ -531,7 +569,7 @@ describe('the steps', () => {
     await passRoof(user);
     await passUsage(user);
     await passHousehold(user);
-    await click(user, 'เลือกวันนัดสำรวจ');
+    await click(user, 'นัดสำรวจหน้างาน');
     await passSchedule(user);
     await click(user, 'ยืนยันและส่ง');
     await screen.findByText('JE-7K3QX');
@@ -541,7 +579,7 @@ describe('the steps', () => {
   it('limits survey slots to three and lets the customer remove one', async () => {
     const { user } = setup();
     await walkToEstimate(user);
-    await click(user, 'เลือกวันนัดสำรวจ');
+    await click(user, 'นัดสำรวจหน้างาน');
     expect(screen.getByText('แตะเลือกวันด้านบนก่อน')).toBeInTheDocument();
     await user.click(
       screen.getByRole('button', { name: /^พฤหัสบดี 10 ธ.ค. 2569|^พฤหัส 10 ธ.ค. 2569/u }),
@@ -565,7 +603,7 @@ describe('the steps', () => {
   it('refuses a note that is too long', async () => {
     const { user } = setup();
     await walkToEstimate(user);
-    await click(user, 'เลือกวันนัดสำรวจ');
+    await click(user, 'นัดสำรวจหน้างาน');
     await user.click(screen.getByRole('button', { name: /^เสาร์ 12 ธ.ค. 2569/u }));
     await click(user, 'ช่วงเช้า');
     await user.click(screen.getByRole('textbox', { name: /หมายเหตุถึงวิศวกร/u }));
@@ -592,7 +630,7 @@ describe('starting up', () => {
     api.getConfig.mockImplementation(() => ok(CONFIG));
     await click(user, 'ลองอีกครั้ง');
     expect(
-      await screen.findByRole('heading', { name: 'นัดสำรวจหน้างานติดตั้งโซล่าเซลล์ฟรี' }),
+      await screen.findByRole('heading', { name: 'ประเมินระบบโซล่าเซลล์ฟรี' }),
     ).toBeInTheDocument();
   });
 

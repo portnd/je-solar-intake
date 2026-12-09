@@ -38,6 +38,7 @@ export const COMPLETE_DRAFT: SurveyDraft = {
   daytimeUse: 'some',
   plannedLoads: ['ev'],
   batteryInterest: 'unsure',
+  wantsVisit: true,
   surveySlots: [
     { date: '2026-12-12', window: 'morning' },
     { date: '2026-12-14', window: 'afternoon' },
