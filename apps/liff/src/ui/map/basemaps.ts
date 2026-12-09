@@ -1,12 +1,12 @@
 /**
  * The map backgrounds the customer can switch between (ADR 0002 §2, amended). Satellite comes
- * first when an imagery key is configured, so customers see roofs and can pick their own house;
- * OpenStreetMap's street map is always there, and is the only one without a key.
+ * first when it is enabled, so customers see roofs and can pick their own house; OpenStreetMap's
+ * street map is always there.
  *
- * Imagery is Esri World Imagery through an ArcGIS Location Platform key. The key is public by
- * design (it ships in the page): it is limited to the basemap privilege and to the app's
- * referrers, and the account has no payment method, so usage past the free tier stops the
- * tiles rather than billing anyone.
+ * Imagery is Esri World Imagery through an ArcGIS Location Platform key. The page asks its own
+ * server for `/tiles/imagery/{z}/{y}/{x}`; nginx adds the key and fetches the tile from Esri
+ * (apps/liff/nginx.conf), so the key never reaches the browser. The account has no payment
+ * method, so usage past the free tier stops the tiles rather than billing anyone.
  */
 
 export type BasemapId = 'satellite' | 'streets';
@@ -21,7 +21,8 @@ export interface Basemap {
   readonly maxNativeZoom: number;
 }
 
-export const IMAGERY_ORIGIN = 'https://ibasemaps-api.arcgis.com';
+/** Same-origin path the page's server proxies to Esri; z/y/x order matches Esri's tile URLs. */
+export const IMAGERY_TILE_PATH = '/tiles/imagery/{z}/{y}/{x}';
 export const STREETS_ORIGIN = 'https://tile.openstreetmap.org';
 
 export const STREETS: Basemap = {
@@ -33,18 +34,16 @@ export const STREETS: Basemap = {
   maxNativeZoom: 19,
 };
 
-export function satellite(imageryKey: string): Basemap {
-  return {
-    id: 'satellite',
-    label: 'ภาพดาวเทียม',
-    url: `${IMAGERY_ORIGIN}/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token=${encodeURIComponent(imageryKey)}`,
-    attribution:
-      'Powered by <a href="https://www.esri.com/">Esri</a> | Esri, Vantor, Earthstar Geographics',
-    maxNativeZoom: 19,
-  };
-}
+export const SATELLITE: Basemap = {
+  id: 'satellite',
+  label: 'ภาพดาวเทียม',
+  url: IMAGERY_TILE_PATH,
+  attribution:
+    'Powered by <a href="https://www.esri.com/">Esri</a> | Esri, Vantor, Earthstar Geographics',
+  maxNativeZoom: 19,
+};
 
 /** The first entry is the map the customer sees first. */
-export function basemapsFor(imageryKey: string | null): readonly Basemap[] {
-  return imageryKey === null ? [STREETS] : [satellite(imageryKey), STREETS];
+export function basemapsFor(satellite: boolean): readonly Basemap[] {
+  return satellite ? [SATELLITE, STREETS] : [STREETS];
 }

@@ -20,13 +20,22 @@ describe('checkBuildEnv', () => {
     }).toThrow(/Refusing to build/u);
   });
 
-  it('accepts an imagery key and refuses a malformed one', () => {
+  it('accepts the satellite flag and refuses other values', () => {
     expect(() => {
-      checkBuildEnv({ ...ENV, VITE_IMAGERY_KEY: FAKE_IMAGERY_KEY });
+      checkBuildEnv({ ...ENV, VITE_SATELLITE: '1' });
     }).not.toThrow();
     expect(() => {
-      checkBuildEnv({ ...ENV, VITE_IMAGERY_KEY: 'not a key' });
-    }).toThrow(/VITE_IMAGERY_KEY/u);
+      checkBuildEnv({ ...ENV, VITE_SATELLITE: 'true' });
+    }).toThrow(/VITE_SATELLITE/u);
+  });
+
+  it('refuses an imagery key under a VITE_ name, which could reach the page', () => {
+    expect(() => {
+      checkBuildEnv({ ...ENV, VITE_IMAGERY_KEY: FAKE_IMAGERY_KEY });
+    }).toThrow(/must not reach the page/u);
+    expect(() => {
+      checkBuildEnv({ VITE_LIFF_MOCK: '1', VITE_IMAGERY_KEY: FAKE_IMAGERY_KEY });
+    }).toThrow(/must not reach the page/u);
   });
 
   it('allows a mock build without an API URL (local CSP preview)', () => {

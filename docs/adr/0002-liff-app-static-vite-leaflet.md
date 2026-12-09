@@ -35,10 +35,18 @@ The page has no server-side work: it calls the survey API from the browser with 
    `ibasemaps-api.arcgis.com`, "Powered by Esri" attribution) with a button to switch to the
    OpenStreetMap street map. The imagery key comes from a free ArcGIS Location Platform account
    with no payment method, so going past the free tier (2M tiles a month) stops the tiles instead
-   of billing. The key is public by design (it is in the page): basemap privilege only, referrers
-   limited to the survey hosts, one-year expiry (renew it, then redeploy). It is the optional
-   `VITE_IMAGERY_KEY` build arg (`IMAGERY_API_KEY` in `deploy/.env`); without it the page shows
-   the street map only. `img-src` adds `https://ibasemaps-api.arcgis.com`._
+   of billing. Basemap privilege only, one-year expiry (renew it, then redeploy). `IMAGERY_API_KEY`
+   in `deploy/.env`; without it the page shows the street map only._
+   _Amended again 2026-12-09: the key first shipped in the page, relying on its referrer limit, but
+   Esri served tiles to any referrer, so anyone could copy the key and spend the free quota. The
+   page now asks its own server for `/tiles/imagery/{z}/{y}/{x}` and the image's nginx fetches the
+   tile from Esri with the key (`IMAGERY_KEY` build arg, written into nginx.conf only; the build
+   fails if it appears in the bundle, and refuses it under a `VITE_` name). nginx accepts zoom 5–19
+   only, refuses requests a browser marks `cross-site`, limits each customer IP to 15 tiles a second
+   (burst 120, real IP from Caddy's `X-Forwarded-For`), sends Esri no customer header, and verifies
+   Esri's certificate. Tile caching stays as Esri sends it. `img-src` needs no Esri host any more;
+   the page only learns whether satellite is on (`VITE_SATELLITE=1`). `vite dev`/`preview` proxy the
+   same route when `IMAGERY_KEY` is set in the environment._
 3. **Fonts.** IBM Plex Sans Thai, self-hosted from `@fontsource`, with Thai system fonts as
    fallback. No font CDN.
 4. **LIFF SDK.** The pluggable build (`@line/liff/core` plus only the modules called), which keeps
@@ -47,7 +55,7 @@ The page has no server-side work: it calls the survey API from the browser with 
    equal by a test:
    `script-src 'self' https://static.line-scdn.net/lui/edge/versions/` (the SDK's own alert for
    the Android external-browser login), `style-src 'self'` (no `'unsafe-inline'`: Leaflet and React
-   style through the CSSOM), `img-src 'self' data: https://tile.openstreetmap.org`,
+   style through the CSSOM), `img-src 'self' data: https://tile.openstreetmap.org` (satellite tiles are same-origin),
    `connect-src 'self' <API origin> https://api.line.me https://liffsdk.line-scdn.net`,
    `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`.
 6. **Configuration at build time.** `VITE_LIFF_ID` and `VITE_API_BASE_URL` are Docker build args.

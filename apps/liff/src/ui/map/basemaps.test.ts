@@ -1,22 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { basemapsFor, IMAGERY_ORIGIN, STREETS, STREETS_ORIGIN } from './basemaps.ts';
+import { basemapsFor, IMAGERY_TILE_PATH, SATELLITE, STREETS, STREETS_ORIGIN } from './basemaps.ts';
 
 describe('basemapsFor', () => {
-  it('offers only the street map without an imagery key', () => {
-    expect(basemapsFor(null)).toEqual([STREETS]);
+  it('offers only the street map when satellite is off', () => {
+    expect(basemapsFor(false)).toEqual([STREETS]);
     expect(STREETS.url).toBe(`${STREETS_ORIGIN}/{z}/{x}/{y}.png`);
     expect(STREETS.attribution).toContain('OpenStreetMap');
   });
 
-  it('shows satellite first, with the key URL-encoded, and keeps the street map', () => {
-    const [first, second] = basemapsFor('AAPT.key+with/odd=chars');
-    expect(first?.id).toBe('satellite');
-    expect(first?.url).toBe(
-      `${IMAGERY_ORIGIN}/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}` +
-        '?token=AAPT.key%2Bwith%2Fodd%3Dchars',
-    );
-    expect(first?.attribution).toContain('Powered by');
-    expect(first?.attribution).toContain('Esri');
-    expect(second).toBe(STREETS);
+  it('shows satellite first and keeps the street map', () => {
+    expect(basemapsFor(true)).toEqual([SATELLITE, STREETS]);
+    expect(SATELLITE.attribution).toContain('Powered by');
+    expect(SATELLITE.attribution).toContain('Esri');
+  });
+
+  it('asks the page’s own server for satellite tiles, with no key in the page', () => {
+    expect(SATELLITE.url).toBe(IMAGERY_TILE_PATH);
+    expect(SATELLITE.url).toBe('/tiles/imagery/{z}/{y}/{x}');
+    expect(SATELLITE.url).not.toMatch(/token|arcgis/iu);
   });
 });
