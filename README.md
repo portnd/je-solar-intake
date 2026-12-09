@@ -16,6 +16,7 @@ figures. It is built and run by the agency and shares nothing at runtime with Ag
 | `packages/domain` | The pure domain: estimator, tariff, intake validation, lifecycle, reference codes |
 | `apps/api`        | Fastify API, migrations and the PEA worker (next PR)                              |
 | `apps/liff`       | The customer-facing LIFF app (later PR)                                           |
+| `apps/staff`      | The staff pages: survey list, status changes, team list (ADR 0003)                |
 | `docs/`           | ADRs and the engineering standards this repository follows                        |
 
 ## Develop
