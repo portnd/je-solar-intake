@@ -73,6 +73,13 @@ ids.
      switch is carried over as it was; it is not edited here.
    - A stored version the domain no longer accepts is shown as having no figures, and estimates
      show no price, rather than a wrong price.
+7. **Opening a survey in the design program (amended 2026-12-30).**
+   - A survey has a button that opens JE's solar design program, which runs on the office computer
+     at `http://localhost:8765`. Touch devices do not show it.
+   - The link carries the reference code, pin, monthly bill, roof type and daytime use after the
+     `#`, so they reach no server and no log. Notes, the address text and identifiers stay out.
+   - A job saved in that program is a copy outside this system. Deleting or withdrawing a survey
+     here does not remove it, so staff delete the job with the same reference code there too.
 
 ## Alternatives considered
 
