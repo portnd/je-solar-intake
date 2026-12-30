@@ -62,19 +62,14 @@ export function formatPayback(range: {
 }
 
 /**
- * The bill slider covers most homes; a bigger bill is typed in the box under it. Steps of 100 baht
- * are finer than the estimate needs.
+ * The bills offered as buttons. Home bills crowd the low end, so the steps are small there and grow;
+ * any other amount is typed in the box under them.
  */
-export const BILL_SLIDER = { min: 500, max: 20_000, step: 100, start: 2_500 } as const;
+export const BILL_CHOICES = [
+  500, 1_000, 1_500, 2_000, 2_500, 3_000, 4_000, 5_000, 7_000, 10_000, 15_000, 20_000,
+] as const;
 
-/** Where the slider sits for what the box holds: the typed bill, clamped, or the start if none. */
-export function billSliderPosition(raw: string): number {
-  const bill = parseBillBaht(raw);
-  if (!bill.ok) return BILL_SLIDER.start;
-  return Math.min(BILL_SLIDER.max, Math.max(BILL_SLIDER.min, bill.satang / 100));
-}
-
-/** What the box shows after the slider moves: whole baht with thousands separators. */
-export function billFromSlider(baht: number): string {
-  return Math.round(baht).toLocaleString('en-US');
+/** What the box shows for a bill picked from the buttons: whole baht with thousands separators. */
+export function formatBillBaht(baht: number): string {
+  return baht.toLocaleString('en-US');
 }

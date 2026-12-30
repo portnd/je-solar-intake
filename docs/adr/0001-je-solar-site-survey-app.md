@@ -193,6 +193,10 @@ around it (plus the bill, when chosen). They are optional, go in the LINE chat, 
 not to unscrew or remove the cover. The chat summary lists them too, so the request is still visible
 after the app closes. The drawings are generic; no customer's photo is used.
 
+_Amended 2026-12-30 (founder, after trying it on a phone):_ the bill slider is replaced by twelve amount
+buttons (500 to 20,000 baht, closer together at the low end) above the box for any amount. On an even
+scale most home bills sat at the slider's left edge.
+
 ### 7. The map: Leaflet and OpenStreetMap with a fixed-centre pin
 
 _Amended 2026-12-09: the founder allows no new paid service, and Google Maps needs a billing
