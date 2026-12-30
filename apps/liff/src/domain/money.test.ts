@@ -1,7 +1,8 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
-  BILL_CHOICES,
+  BILL_RANGES,
+  billRangeOf,
   MAX_BILL_BAHT,
   formatBillBaht,
   formatBaht,
@@ -77,12 +78,27 @@ describe('formatting', () => {
   });
 });
 
-describe('the bill buttons', () => {
-  it('rise in order and each reads back as the same amount', () => {
-    expect([...BILL_CHOICES].sort((a, b) => a - b)).toEqual([...BILL_CHOICES]);
-    for (const baht of BILL_CHOICES) {
-      expect(parseBillBaht(formatBillBaht(baht))).toEqual({ ok: true, satang: baht * 100 });
+describe('the bill ranges', () => {
+  it('join up, start in the middle, and only stop on amounts the box reads back', () => {
+    expect(BILL_RANGES.slice(1).map(({ min }) => min)).toEqual(
+      BILL_RANGES.slice(0, -1).map(({ max }) => max),
+    );
+    for (const range of BILL_RANGES) {
+      expect(range.start).toBe((range.min + range.max) / 2);
+      expect((range.start - range.min) % range.step).toBe(0);
+      expect((range.max - range.min) % range.step).toBe(0);
+      expect(parseBillBaht(formatBillBaht(range.start))).toEqual({
+        ok: true,
+        satang: range.start * 100,
+      });
     }
-    expect(formatBillBaht(10_000)).toBe('10,000');
+  });
+
+  it('finds the range of an amount, and keeps the tapped one on a shared end', () => {
+    expect(billRangeOf(80)?.min).toBe(500);
+    expect(billRangeOf(1_500)?.max).toBe(1_500);
+    expect(billRangeOf(1_500, BILL_RANGES[1])?.min).toBe(1_500);
+    expect(billRangeOf(4_200, BILL_RANGES[1])?.min).toBe(3_000);
+    expect(billRangeOf(90_000)?.min).toBe(20_000);
   });
 });

@@ -193,9 +193,10 @@ around it (plus the bill, when chosen). They are optional, go in the LINE chat, 
 not to unscrew or remove the cover. The chat summary lists them too, so the request is still visible
 after the app closes. The drawings are generic; no customer's photo is used.
 
-_Amended 2026-12-30 (founder, after trying it on a phone):_ the bill slider is replaced by twelve amount
-buttons (500 to 20,000 baht, closer together at the low end) above the box for any amount. On an even
-scale most home bills sat at the slider's left edge.
+_Amended 2026-12-30 (founder, after trying it on a phone):_ the bill is picked in two touches: tap one
+of six ranges, then adjust with a slider that covers only that range and starts in its middle. The
+box for any amount stays. One even 500 to 20,000 baht scale put most home bills at the slider's left
+edge, and twelve fixed amounts (tried the same day) left nothing to adjust.
 
 _Amended 2026-12-30 (founder):_ after the summary, the app posts a second message from the customer:
 a Flex card with two URI buttons that open LINE's camera and album. LINE opens those links only from
@@ -246,6 +247,12 @@ are rounded to 6 decimals and must fall inside Thailand's bounding box.
     no longer asked, because counting wires at the meter is hard; the app sends `phase: 'unsure'`
     and the engineer reads it from the board photo (§6). An unticked battery is sent as `unsure`,
     never as "no". The API contract and the stored values are unchanged.
+
+  - _Amended 2026-12-30 (founder, after trying it on a phone):_ the optional extras are no longer
+    asked. They made customers hesitate near the end, and those who want more equipment say so
+    themselves in the note or the chat. The app sends `plannedLoads: []` and
+    `batteryInterest: 'unsure'`, the chat summary leaves both lines out, and the staff page shows an
+    empty list as "not stated" rather than "none".
 
 ### 9. Telling the engineer, and the staff side
 

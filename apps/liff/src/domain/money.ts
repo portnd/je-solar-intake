@@ -61,15 +61,35 @@ export function formatPayback(range: {
   return `${formatMonths(range.low)} – ${formatMonths(range.high)}`;
 }
 
-/**
- * The bills offered as buttons. Home bills crowd the low end, so the steps are small there and grow;
- * any other amount is typed in the box under them.
- */
-export const BILL_CHOICES = [
-  500, 1_000, 1_500, 2_000, 2_500, 3_000, 4_000, 5_000, 7_000, 10_000, 15_000, 20_000,
-] as const;
+export interface BillRange {
+  readonly label: string;
+  readonly min: number;
+  readonly max: number;
+  readonly step: number;
+  /** Where the slider starts: the middle. */
+  readonly start: number;
+}
 
-/** What the box shows for a bill picked from the buttons: whole baht with thousands separators. */
+/**
+ * The customer taps one of these, then slides within it. Home bills crowd the low end, so the
+ * ranges are narrow there and grow. An amount outside them is typed in the box.
+ */
+export const BILL_RANGES: readonly BillRange[] = [
+  { label: 'ไม่เกิน 1,500', min: 500, max: 1_500, step: 50, start: 1_000 },
+  { label: '1,500–3,000', min: 1_500, max: 3_000, step: 50, start: 2_250 },
+  { label: '3,000–5,000', min: 3_000, max: 5_000, step: 100, start: 4_000 },
+  { label: '5,000–10,000', min: 5_000, max: 10_000, step: 100, start: 7_500 },
+  { label: '10,000–20,000', min: 10_000, max: 20_000, step: 500, start: 15_000 },
+  { label: '20,000 ขึ้นไป', min: 20_000, max: 50_000, step: 1_000, start: 35_000 },
+];
+
+/** The range an amount belongs to; `preferred` wins while the amount is still within it. */
+export function billRangeOf(baht: number, preferred: BillRange | null = null): BillRange | null {
+  if (preferred !== null && baht >= preferred.min && baht <= preferred.max) return preferred;
+  return BILL_RANGES.find((range) => baht <= range.max) ?? BILL_RANGES.at(-1) ?? null;
+}
+
+/** What the box shows for a bill picked by touch: whole baht with thousands separators. */
 export function formatBillBaht(baht: number): string {
   return baht.toLocaleString('en-US');
 }

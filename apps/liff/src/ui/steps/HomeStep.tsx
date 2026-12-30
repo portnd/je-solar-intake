@@ -1,34 +1,9 @@
-import {
-  DAYTIME_USE,
-  PLANNED_LOADS,
-  ROOF_TYPES,
-  type PlannedLoad,
-  type RoofType,
-} from '@je-solar/domain/contract';
+import { DAYTIME_USE, ROOF_TYPES, type RoofType } from '@je-solar/domain/contract';
 import { useId, type ReactNode } from 'react';
-import {
-  DAYTIME_USE_LABELS,
-  PLANNED_LOAD_LABELS,
-  ROOF_HINTS,
-  ROOF_LABELS,
-} from '../../domain/labels.ts';
-import { BILL_CHOICES, formatBillBaht, parseBillBaht } from '../../domain/money.ts';
-import {
-  CheckGroup,
-  ChoiceGroup,
-  FieldError,
-  StepActions,
-  type Choice,
-} from '../components/controls.tsx';
-import {
-  BatteryIcon,
-  CarIcon,
-  QuestionIcon,
-  RoofFlatIcon,
-  RoofMetalIcon,
-  RoofTileIcon,
-  SnowIcon,
-} from '../components/icons.tsx';
+import { DAYTIME_USE_LABELS, ROOF_HINTS, ROOF_LABELS } from '../../domain/labels.ts';
+import { BillPicker } from '../components/BillPicker.tsx';
+import { ChoiceGroup, FieldError, StepActions, type Choice } from '../components/controls.tsx';
+import { QuestionIcon, RoofFlatIcon, RoofMetalIcon, RoofTileIcon } from '../components/icons.tsx';
 import { Screen } from '../components/Layout.tsx';
 import type { StepProps } from './step-props.ts';
 
@@ -48,25 +23,9 @@ const ROOF_CHOICES: readonly Choice<RoofType>[] = ROOF_TYPES.map((value) => ({
 
 const DAYTIME_CHOICES = DAYTIME_USE.map((value) => ({ value, label: DAYTIME_USE_LABELS[value] }));
 
-type Extra = PlannedLoad | 'battery';
-
-const LOAD_ICONS: Readonly<Record<PlannedLoad, ReactNode>> = {
-  ev: <CarIcon />,
-  air_conditioner: <SnowIcon />,
-};
-
-const EXTRA_CHOICES: readonly Choice<Extra>[] = [
-  { value: 'battery', label: 'แบตเตอรี่เก็บไฟ', icon: <BatteryIcon /> },
-  ...PLANNED_LOADS.map((value) => ({
-    value,
-    label: PLANNED_LOAD_LABELS[value],
-    icon: LOAD_ICONS[value],
-  })),
-];
-
 /**
- * Everything about the home on one screen: roof, bill, daytime use and optional extras. The
- * electrical phase is not asked; the engineer reads it from the board photo (ADR 0001 §8).
+ * Everything about the home on one screen: roof, bill and daytime use. Extra equipment and the
+ * electrical phase are not asked; the engineer reads it from the board photo (ADR 0001 §8).
  * The PEA usage lookup (§5) stays hidden while the API's `peaLookupEnabled` is false; its flow is
  * not built yet. A bill photo goes in the LINE chat after submitting, never to the server (§6).
  */
@@ -80,12 +39,6 @@ export function HomeStep({
   back,
 }: StepProps): ReactNode {
   const id = useId();
-  const parsed = parseBillBaht(draft.billBaht);
-  const chosen = parsed.ok ? parsed.satang / 100 : null;
-  const extras: readonly Extra[] = [
-    ...(draft.batteryInterest === 'yes' ? (['battery'] as const) : []),
-    ...draft.plannedLoads,
-  ];
   return (
     <Screen
       brandName={config.business.name}
@@ -110,22 +63,14 @@ export function HomeStep({
           <p className="field__label" id={`${id}-bill-label`}>
             ค่าไฟเฉลี่ยต่อเดือน (บาท)
           </p>
-          <p className="group__hint">เลือกยอดที่ใกล้เคียงที่สุด</p>
-          <div className="bill__choices" role="group" aria-labelledby={`${id}-bill-label`}>
-            {BILL_CHOICES.map((baht) => (
-              <button
-                key={baht}
-                type="button"
-                className="bill__choice"
-                aria-pressed={chosen === baht}
-                onClick={() => {
-                  update({ billBaht: formatBillBaht(baht) });
-                }}
-              >
-                {formatBillBaht(baht)}
-              </button>
-            ))}
-          </div>
+          <p className="group__hint">เลือกช่วงค่าไฟ แล้วเลื่อนปรับยอดให้ใกล้เคียง</p>
+          <BillPicker
+            labelledBy={`${id}-bill-label`}
+            billBaht={draft.billBaht}
+            onChange={(billBaht) => {
+              update({ billBaht });
+            }}
+          />
           <label className="field__label field__label--minor" htmlFor={`${id}-bill`}>
             หรือพิมพ์ยอดตามบิล
           </label>
@@ -197,18 +142,6 @@ export function HomeStep({
         error={errors.daytimeUse}
         onChange={(daytimeUse) => {
           update({ daytimeUse });
-        }}
-      />
-      <CheckGroup
-        legend="อุปกรณ์ที่สนใจหรือมีแผนเพิ่ม"
-        hint="เลือกได้มากกว่า 1 ข้อ หากไม่มีข้ามได้"
-        choices={EXTRA_CHOICES}
-        values={extras}
-        onChange={(values) => {
-          update({
-            batteryInterest: values.includes('battery') ? 'yes' : 'unsure',
-            plannedLoads: values.filter((value) => value !== 'battery'),
-          });
         }}
       />
     </Screen>

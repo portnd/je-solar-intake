@@ -147,63 +147,6 @@ export function ChoiceGroup<T extends string>({
   );
 }
 
-/** Checkboxes drawn as cards (multi-select). */
-export function CheckGroup<T extends string>({
-  legend,
-  hint,
-  choices,
-  values,
-  onChange,
-}: {
-  readonly legend: string;
-  readonly hint?: string;
-  readonly choices: readonly Choice<T>[];
-  readonly values: readonly T[];
-  readonly onChange: (values: T[]) => void;
-}): ReactNode {
-  return (
-    <fieldset className="group">
-      <legend className="group__legend">{legend}</legend>
-      {hint === undefined ? null : <p className="group__hint">{hint}</p>}
-      <div className="choices choices--1">
-        {choices.map((choice) => {
-          const checked = values.includes(choice.value);
-          return (
-            <label key={choice.value} className="choice choice--check">
-              <input
-                type="checkbox"
-                value={choice.value}
-                checked={checked}
-                onChange={() => {
-                  onChange(
-                    checked
-                      ? values.filter((value) => value !== choice.value)
-                      : [...values, choice.value],
-                  );
-                }}
-              />
-              <span className="choice__body">
-                {choice.icon === undefined ? null : (
-                  <span className="choice__icon" aria-hidden="true">
-                    {choice.icon}
-                  </span>
-                )}
-                <span className="choice__text">
-                  <span className="choice__label">{choice.label}</span>
-                  {choice.hint === undefined ? null : (
-                    <span className="choice__hint">{choice.hint}</span>
-                  )}
-                </span>
-                <span className="choice__mark" aria-hidden="true" />
-              </span>
-            </label>
-          );
-        })}
-      </div>
-    </fieldset>
-  );
-}
-
 /** Optional free text with a live character count (code points, as the API counts). */
 export function TextAreaField({
   label,

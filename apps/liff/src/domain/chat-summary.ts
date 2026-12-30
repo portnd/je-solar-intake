@@ -1,11 +1,4 @@
-import {
-  BATTERY_LABELS,
-  DAYTIME_USE_LABELS,
-  PHASE_LABELS,
-  PHOTO_LABELS,
-  PLANNED_LOAD_LABELS,
-  ROOF_LABELS,
-} from './labels.ts';
+import { DAYTIME_USE_LABELS, PHASE_LABELS, PHOTO_LABELS, ROOF_LABELS } from './labels.ts';
 import { photosFor } from './photo-card.ts';
 import { formatBaht, formatBahtRange, formatKw } from './money.ts';
 import type { IntakeBody, EstimateResult } from './survey.ts';
@@ -78,12 +71,6 @@ function compose(input: ChatSummaryInput, addressNote: string | null, note: stri
     `ระบบไฟ: ${body.phase === 'unsure' ? 'รอดูจากรูปตู้ไฟ' : labelOf(PHASE_LABELS, body.phase)}`,
     `ค่าไฟต่อเดือน: ${usageLine(body.usage)}`,
     `การใช้ไฟกลางวัน: ${labelOf(DAYTIME_USE_LABELS, body.daytimeUse)}`,
-    `แผนเพิ่มอุปกรณ์: ${
-      body.plannedLoads.length === 0
-        ? 'ไม่มี'
-        : body.plannedLoads.map((load) => labelOf(PLANNED_LOAD_LABELS, load)).join(', ')
-    }`,
-    `แบตเตอรี่: ${body.batteryInterest === 'unsure' ? 'ยังไม่ได้เลือก' : labelOf(BATTERY_LABELS, body.batteryInterest)}`,
   );
   if (note !== null) lines.push('', `หมายเหตุ: ${note}`);
   if (estimate?.kind === 'estimate') {

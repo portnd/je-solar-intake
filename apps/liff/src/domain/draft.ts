@@ -3,10 +3,8 @@ import {
   MAX_CUSTOMER_NOTE_CHARS,
   parseIntakeSubmission,
   parseLocation,
-  type BatteryInterest,
   type DaytimeUse,
   type Location,
-  type PlannedLoad,
   type RoofType,
 } from '@je-solar/domain/contract';
 import { parseBillBaht } from './money.ts';
@@ -33,9 +31,6 @@ export interface SurveyDraft {
   /** As typed, so the input keeps what the customer sees. */
   readonly billBaht: string;
   readonly daytimeUse: DaytimeUse | null;
-  readonly plannedLoads: readonly PlannedLoad[];
-  /** `unsure` until the customer ticks the battery; the app never asks for a "no". */
-  readonly batteryInterest: BatteryInterest;
   readonly note: string;
 }
 
@@ -47,8 +42,6 @@ export const EMPTY_DRAFT: SurveyDraft = {
   usageKind: 'bill_amount',
   billBaht: '',
   daytimeUse: null,
-  plannedLoads: [],
-  batteryInterest: 'unsure',
   note: '',
 };
 
@@ -61,7 +54,6 @@ export const FIELD_KEYS = [
   'usage',
   'billBaht',
   'daytimeUse',
-  'plannedLoads',
   'note',
 ] as const;
 export type FieldKey = (typeof FIELD_KEYS)[number];
@@ -87,7 +79,6 @@ export const FIELD_STEP: Readonly<Record<FieldKey, Step>> = {
   usage: 'home',
   billBaht: 'home',
   daytimeUse: 'home',
-  plannedLoads: 'home',
   note: 'estimate',
 };
 
@@ -98,11 +89,10 @@ export const MESSAGES = {
   addressNote: `รายละเอียดที่อยู่ยาวได้ไม่เกิน ${String(MAX_ADDRESS_NOTE_CHARS)} ตัวอักษร`,
   roofType: 'กรุณาเลือกประเภทหลังคา',
   usage: 'กรุณาเลือกวิธีบอกค่าไฟของบ้าน',
-  billEmpty: 'กรุณาเลื่อนแถบหรือพิมพ์ค่าไฟต่อเดือนโดยประมาณ',
+  billEmpty: 'กรุณาเลือกช่วงค่าไฟหรือพิมพ์ค่าไฟต่อเดือนโดยประมาณ',
   billNotWhole: 'กรอกเป็นจำนวนเงินเต็มบาท เช่น 2500',
   billRange: 'ค่าไฟต้องอยู่ระหว่าง 1 ถึง 1,000,000 บาท',
   daytimeUse: 'กรุณาเลือกการใช้ไฟช่วงกลางวัน',
-  plannedLoads: 'กรุณาตรวจสอบแผนการใช้ไฟอีกครั้ง',
   note: `หมายเหตุยาวได้ไม่เกิน ${String(MAX_CUSTOMER_NOTE_CHARS)} ตัวอักษร`,
   consentOutdated: 'ข้อความยินยอมมีการปรับปรุง กรุณาปิดแล้วเปิดหน้านี้ใหม่',
 } as const;
@@ -168,6 +158,12 @@ function usageBody(draft: SurveyDraft): UsageBody | null {
   return bill.ok ? { kind: 'bill_amount', amountSatang: bill.satang } : null;
 }
 
+/**
+ * Planned equipment and batteries are not asked: the question made customers hesitate. Those who
+ * want something extra say so in the note or the chat. The API still expects both values.
+ */
+const EXTRAS_NOT_ASKED = { plannedLoads: [], batteryInterest: 'unsure' } as const;
+
 /** The estimate preview's body, or `null` while an answer it needs is missing. */
 export function buildEstimateRequest(draft: SurveyDraft): EstimateRequest | null {
   const usage = usageBody(draft);
@@ -175,19 +171,13 @@ export function buildEstimateRequest(draft: SurveyDraft): EstimateRequest | null
   return {
     usage,
     daytimeUse: draft.daytimeUse,
-    plannedLoads: [...draft.plannedLoads],
-    batteryInterest: draft.batteryInterest,
+    ...EXTRAS_NOT_ASKED,
   };
 }
 
 /** A stable key for an estimate request, so going back without changes does not call again. */
 export function estimateRequestKey(request: EstimateRequest): string {
-  return JSON.stringify([
-    request.usage,
-    request.daytimeUse,
-    [...request.plannedLoads].sort(),
-    request.batteryInterest,
-  ]);
+  return JSON.stringify([request.usage, request.daytimeUse]);
 }
 
 function optional(value: string): string | null {
@@ -215,8 +205,6 @@ export function fieldKeyFor(path: string): FieldKey | null {
       return path === 'usage.amountSatang' ? 'billBaht' : 'usage';
     case 'daytimeUse':
       return 'daytimeUse';
-    case 'plannedLoads':
-      return 'plannedLoads';
     case 'note':
       return 'note';
     default:
@@ -237,7 +225,6 @@ export function rejectedFieldMessage(field: FieldKey): string {
     case 'addressNote':
     case 'roofType':
     case 'daytimeUse':
-    case 'plannedLoads':
     case 'note':
       return MESSAGES[field];
   }
@@ -272,8 +259,7 @@ export function buildIntake(
     addressNote: optional(draft.addressNote),
     roofType: draft.roofType,
     daytimeUse: draft.daytimeUse,
-    plannedLoads: [...draft.plannedLoads],
-    batteryInterest: draft.batteryInterest,
+    ...EXTRAS_NOT_ASKED,
     // Not asked: counting wires at the meter is hard. The engineer reads it from the board photo.
     phase: 'unsure',
     usage,

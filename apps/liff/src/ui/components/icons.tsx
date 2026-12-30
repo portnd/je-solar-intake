@@ -58,28 +58,6 @@ export const BoltIcon = (): ReactNode => (
   </Icon>
 );
 
-export const CarIcon = (): ReactNode => (
-  <Icon>
-    <path d="M5 16V11l2-5h10l2 5v5" />
-    <path d="M3 16h18v3H3z" />
-    <path d="M7 19v1.5M17 19v1.5M5 11h14" />
-  </Icon>
-);
-
-export const SnowIcon = (): ReactNode => (
-  <Icon>
-    <rect x="3" y="5" width="18" height="8" rx="2" />
-    <path d="M6 10h12M8 16l-1 3M12 16v3M16 16l1 3" />
-  </Icon>
-);
-
-export const BatteryIcon = (): ReactNode => (
-  <Icon>
-    <rect x="3" y="7" width="16" height="10" rx="2" />
-    <path d="M22 11v2M11 9l-2 3h4l-2 3" />
-  </Icon>
-);
-
 export const CrossIcon = (): ReactNode => (
   <Icon>
     <circle cx="12" cy="12" r="9" />

@@ -28,8 +28,6 @@ describe('buildChatSummary', () => {
         'ระบบไฟ: รอดูจากรูปตู้ไฟ',
         'ค่าไฟต่อเดือน: ประมาณ 2,500 บาท',
         'การใช้ไฟกลางวัน: กลางวันมีคนอยู่บ้านบางส่วน',
-        'แผนเพิ่มอุปกรณ์: รถยนต์ไฟฟ้า EV',
-        'แบตเตอรี่: ยังไม่ได้เลือก',
         '',
         'หมายเหตุ: โทรก่อน',
         '',
@@ -44,14 +42,13 @@ describe('buildChatSummary', () => {
     );
   });
 
-  it('names the phase and the battery when they are known', () => {
+  it('names the phase when it is known', () => {
     const text = buildChatSummary({
       referenceCode: 'JE-7K3QX',
-      body: body({ phase: 'three', batteryInterest: 'yes' }),
+      body: body({ phase: 'three' }),
       estimate: null,
     });
     expect(text).toContain('ระบบไฟ: ไฟ 3 เฟส');
-    expect(text).toContain('แบตเตอรี่: สนใจแบตเตอรี่');
   });
 
   it('shows a placeholder for the code on the preview', () => {
@@ -62,7 +59,7 @@ describe('buildChatSummary', () => {
   it('leaves out optional lines and the price when no estimate was shown', () => {
     const text = buildChatSummary({
       referenceCode: 'JE-7K3QX',
-      body: body({ addressNote: null, note: null, plannedLoads: [], usage: { kind: 'unsure' } }),
+      body: body({ addressNote: null, note: null, usage: { kind: 'unsure' } }),
       estimate: { kind: 'unavailable', reason: 'not_configured' },
     });
     expect(text).not.toContain('รายละเอียดที่อยู่');
@@ -79,16 +76,8 @@ describe('buildChatSummary', () => {
     expect(text).not.toContain('- บิลค่าไฟเดือนล่าสุด');
     // No visit is booked from the app, so the message never talks about one.
     expect(text).not.toContain('นัดสำรวจ');
-    expect(text).toContain('แผนเพิ่มอุปกรณ์: ไม่มี');
-  });
-
-  it('lists planned loads in the order the customer picked them', () => {
-    const text = buildChatSummary({
-      referenceCode: 'JE-7K3QX',
-      body: body({ plannedLoads: ['ev', 'air_conditioner'] }),
-      estimate: null,
-    });
-    expect(text).toContain('แผนเพิ่มอุปกรณ์: รถยนต์ไฟฟ้า EV, แอร์เพิ่ม');
+    // Extras are not asked, so the message does not claim there are none.
+    expect(text).not.toMatch(/อุปกรณ์|แบตเตอรี่/u);
   });
 
   it('never carries a LINE id, a CA number or other personal data', () => {
