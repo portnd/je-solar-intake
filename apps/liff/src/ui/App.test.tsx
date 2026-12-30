@@ -49,6 +49,7 @@ function fakeLiff(overrides: Partial<Fake<LiffPort>> = {}): Fake<LiffPort> {
     login: vi.fn<LiffPort['login']>(),
     getIDToken: vi.fn<LiffPort['getIDToken']>(() => 'id-token'),
     sendText: vi.fn<LiffPort['sendText']>(() => Promise.resolve()),
+    sendPhotoCard: vi.fn<LiffPort['sendPhotoCard']>(() => Promise.resolve()),
     closeWindow: vi.fn<LiffPort['closeWindow']>(),
     ...overrides,
   };
@@ -148,7 +149,7 @@ describe('the survey', () => {
     // A visit is arranged later in the chat, so the app offers no booking.
     expect(screen.queryByRole('button', { name: /นัดสำรวจ/u })).toBeNull();
     expect(
-      screen.getByText('เมื่อกดส่ง ข้อความสรุปจะเข้าแชต JE Solar จากบัญชี LINE ของคุณ'),
+      screen.getByText('เมื่อกดส่ง ข้อความสรุปและการ์ดสำหรับถ่ายรูปจะเข้าแชต JE Solar จากบัญชี LINE ของคุณ'),
     ).toBeInTheDocument();
     const shown = preview();
     expect(shown).toContain('ขอประเมินระบบโซล่าเซลล์');
@@ -177,6 +178,9 @@ describe('the survey', () => {
     // What reached the chat is what the customer read, with the code filled in.
     const sent = liff.sendText.mock.calls[0]?.[0] ?? '';
     expect(sent).toBe(shown.replace('(ได้รับหลังกดส่ง)', 'JE-7K3QX'));
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'ไปส่งรูปในแชต' })).toBeEnabled();
+    });
     await click(user, 'ไปส่งรูปในแชต');
     expect(liff.closeWindow).toHaveBeenCalled();
   });
@@ -240,21 +244,60 @@ describe('the survey', () => {
     expect(api.submitIntake).toHaveBeenCalledWith(
       expect.objectContaining({ usage: { kind: 'bill_photo' } }),
     );
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'ไปส่งรูปในแชต' })).toBeEnabled();
+    });
     await click(user, 'ไปส่งรูปในแชต');
     expect(liff.closeWindow).toHaveBeenCalled();
   });
 
   it('shows which photos of the board help, as an option, with the safety line', async () => {
-    const { user } = setup();
+    const { liff, user } = setup();
     await walkToSend(user);
     await click(user, 'ส่งให้วิศวกร');
     expect(await screen.findByText('ตู้ไฟระยะใกล้')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'รบกวนขอรูปตู้ไฟเพิ่มเติม' })).toBeInTheDocument();
     expect(screen.getByText('ตู้ไฟระยะไกล ให้เห็นบริเวณรอบตู้')).toBeInTheDocument();
     expect(screen.getByText(/กรุณาอย่าไขหรือถอดฝาตู้ไฟ/u)).toBeInTheDocument();
-    expect(screen.getByText(/ส่งในแชตนี้ภายหลังได้/u)).toBeInTheDocument();
+    expect(await screen.findByText(/กลับมากดที่การ์ดภายหลังได้/u)).toBeInTheDocument();
+    expect(screen.getByText(/แล้วกด “ถ่ายรูปตู้ไฟ” ที่การ์ดล่าสุด/u)).toBeInTheDocument();
+    const card = liff.sendPhotoCard.mock.calls[0]?.[0];
+    expect(card?.buttons.map(({ label }) => label)).toEqual(['ถ่ายรูปตู้ไฟ', 'เลือกจากอัลบั้ม']);
     // The bill was given as an amount, so it is not asked for again.
     expect(screen.queryByText('บิลค่าไฟเดือนล่าสุด')).toBeNull();
+  });
+
+  it('explains the camera icon when the card is refused; the summary still counts as sent', async () => {
+    const liff = fakeLiff({
+      sendPhotoCard: vi.fn<LiffPort['sendPhotoCard']>(() => Promise.reject(new Error('flex'))),
+    });
+    const { user } = setup({ liff });
+    await walkToSend(user);
+    await click(user, 'ส่งให้วิศวกร');
+    expect(await screen.findByText('ส่งข้อมูลเข้าแชตแล้ว')).toBeInTheDocument();
+    expect(screen.getByText(/แล้วกดไอคอนกล้องเพื่อส่งรูป/u)).toBeInTheDocument();
+    expect(screen.getByText(/ส่งในแชตนี้ภายหลังได้/u)).toBeInTheDocument();
+  });
+
+  it('holds the way back to the chat until the card is posted', async () => {
+    let posted: () => void = () => undefined;
+    const liff = fakeLiff({
+      sendPhotoCard: vi.fn<LiffPort['sendPhotoCard']>(
+        () =>
+          new Promise((done) => {
+            posted = done;
+          }),
+      ),
+    });
+    const { user } = setup({ liff });
+    await walkToSend(user);
+    await click(user, 'ส่งให้วิศวกร');
+    const back = await screen.findByRole('button', { name: 'ไปส่งรูปในแชต' });
+    expect(back).toBeDisabled();
+    posted();
+    await waitFor(() => {
+      expect(back).toBeEnabled();
+    });
   });
 
   it('never sends twice, however often the button is tapped', async () => {
@@ -287,6 +330,8 @@ describe('the survey', () => {
     await click(user, 'ส่งให้วิศวกร');
     expect(await screen.findByText('กรุณาบันทึกหน้าจอนี้ไว้')).toBeInTheDocument();
     expect(liff.sendText).not.toHaveBeenCalled();
+    expect(liff.sendPhotoCard).not.toHaveBeenCalled();
+    expect(screen.getByText(/ได้ทั้งตอนนี้และภายหลัง/u)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'ไปส่งรูปในแชต' })).toBeNull();
     await click(user, 'คัดลอกข้อความ');
     expect(copy.mock.calls[0]?.[0]).toContain('JE-7K3QX');

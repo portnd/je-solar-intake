@@ -6,6 +6,7 @@ import IsLoggedIn from '@line/liff/is-logged-in';
 import Login from '@line/liff/login';
 import SendMessages from '@line/liff/send-messages';
 import type { LiffPort } from './liff-port.ts';
+import { photoCardMessage } from './photo-card-message.ts';
 
 /**
  * The real LIFF SDK, pluggable build: only the modules the app calls are bundled (no analytics,
@@ -29,6 +30,9 @@ export function createLineLiff(liffId: string): LiffPort {
     getIDToken: () => liff.getIDToken(),
     sendText: async (text) => {
       await liff.sendMessages([{ type: 'text', text }]);
+    },
+    sendPhotoCard: async (card) => {
+      await liff.sendMessages([photoCardMessage(card)]);
     },
     closeWindow: () => {
       liff.closeWindow();

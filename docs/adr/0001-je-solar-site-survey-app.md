@@ -197,6 +197,13 @@ _Amended 2026-12-30 (founder, after trying it on a phone):_ the bill slider is r
 buttons (500 to 20,000 baht, closer together at the low end) above the box for any amount. On an even
 scale most home bills sat at the slider's left edge.
 
+_Amended 2026-12-30 (founder):_ after the summary, the app posts a second message from the customer:
+a Flex card with two URI buttons that open LINE's camera and album. LINE opens those links only from
+a chat, not from a LIFF page, and only on a phone, so the buttons live in the chat; there they also
+serve customers who send the photos later. The last step says the card will be sent. If LINE refuses
+the card, the summary still stands and the done screen explains the camera icon instead. It needs no
+Messaging API and no paid messages. TO VERIFY on a phone: that the camera button works from a card.
+
 ### 7. The map: Leaflet and OpenStreetMap with a fixed-centre pin
 
 _Amended 2026-12-09: the founder allows no new paid service, and Google Maps needs a billing

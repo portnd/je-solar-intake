@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
-import { PHOTOS, PHOTO_LABELS, type Photo } from '../../domain/labels.ts';
+import { PHOTO_LABELS, type Photo } from '../../domain/labels.ts';
+import { PHOTO_SAFETY, cameraLabel, photosFor } from '../../domain/photo-card.ts';
+import type { Delivery } from '../state.ts';
 
 /** Sample pictures, drawn inline: a real customer's board would be personal data. */
 const SAMPLES: Readonly<Record<Photo, ReactNode>> = {
@@ -96,24 +98,42 @@ const SAMPLES: Readonly<Record<Photo, ReactNode>> = {
 /** Which photos help the engineer, by example. The customer sends them in the LINE chat. */
 export function PhotoGuide({
   billPhoto,
-  inClient,
+  way,
   brandName,
 }: {
   /** The customer chose to send the bill as a photo instead of an amount. */
   readonly billPhoto: boolean;
-  readonly inClient: boolean;
+  /** Outside LINE, or how far the summary and the card with the camera buttons got. */
+  readonly way: Delivery | 'outside';
   readonly brandName: string;
 }): ReactNode {
-  const photos = PHOTOS.filter((photo) => photo !== 'bill' || billPhoto);
+  const photos = photosFor(billPhoto);
   return (
     <section className="photos" aria-labelledby="photos-title">
       <h2 className="photos__title" id="photos-title">
         {billPhoto ? 'รบกวนขอรูปบิลและตู้ไฟเพิ่มเติม' : 'รบกวนขอรูปตู้ไฟเพิ่มเติม'}
       </h2>
-      <p className="photos__lead">
-        เพื่อให้วิศวกรประเมินราคาได้ใกล้เคียงยิ่งขึ้น หากยังไม่สะดวก{' '}
-        {inClient ? 'ส่งในแชตนี้ภายหลังได้' : `ส่งในแชต LINE ของ ${brandName} ภายหลังได้`}
-      </p>
+      <p className="photos__lead">เพื่อให้วิศวกรประเมินราคาได้ใกล้เคียงยิ่งขึ้น</p>
+      {way === 'sending' ? null : (
+        <div className="photos__ways">
+          {way === 'outside' ? (
+            <p>ส่งในแชต LINE ของ {brandName} ได้ทั้งตอนนี้และภายหลัง</p>
+          ) : (
+            <>
+              <p>
+                <strong>หากสะดวกตอนนี้</strong> กดปุ่มด้านล่างเพื่อกลับไปที่แชต{' '}
+                {way === 'sent_with_card'
+                  ? `แล้วกด “${cameraLabel(billPhoto)}” ที่การ์ดล่าสุด`
+                  : 'แล้วกดไอคอนกล้องเพื่อส่งรูป'}
+              </p>
+              <p>
+                <strong>หากยังไม่สะดวก</strong>{' '}
+                {way === 'sent_with_card' ? 'กลับมากดที่การ์ดภายหลังได้' : 'ส่งในแชตนี้ภายหลังได้'}
+              </p>
+            </>
+          )}
+        </div>
+      )}
       <ul className="photos__list">
         {photos.map((photo) => (
           <li key={photo} className="photos__item">
@@ -125,7 +145,7 @@ export function PhotoGuide({
           </li>
         ))}
       </ul>
-      <p className="photos__safety">เพื่อความปลอดภัย กรุณาอย่าไขหรือถอดฝาตู้ไฟ</p>
+      <p className="photos__safety">{PHOTO_SAFETY}</p>
     </section>
   );
 }
