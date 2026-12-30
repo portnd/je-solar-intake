@@ -27,8 +27,7 @@ export function photosFor(billPhoto: boolean): readonly Photo[] {
   return PHOTOS.filter((photo) => photo !== 'bill' || billPhoto);
 }
 
-/** The camera button's label; the done screen names it, so both must match. */
-export function cameraLabel(billPhoto: boolean): string {
+function cameraLabel(billPhoto: boolean): string {
   return billPhoto ? 'ถ่ายรูป' : 'ถ่ายรูปตู้ไฟ';
 }
 

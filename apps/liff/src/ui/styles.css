@@ -1166,18 +1166,13 @@ a {
   color: var(--muted);
 }
 
-.photos__ways {
-  display: grid;
-  gap: 8px;
+.photos__go {
   margin: 0 0 14px;
   padding: 12px 14px;
   border-radius: var(--radius);
   background: var(--amber-100);
   color: var(--navy-900);
-}
-
-.photos__ways p {
-  margin: 0;
+  font-weight: 600;
 }
 
 .photos__list {

@@ -201,8 +201,8 @@ edge, and twelve fixed amounts (tried the same day) left nothing to adjust.
 _Amended 2026-12-30 (founder):_ after the summary, the app posts a second message from the customer:
 a Flex card with two URI buttons that open LINE's camera and album. LINE opens those links only from
 a chat, not from a LIFF page, and only on a phone, so the buttons live in the chat; there they also
-serve customers who send the photos later. The last step says the card will be sent. If LINE refuses
-the card, the summary still stands and the done screen explains the camera icon instead. It needs no
+serve customers who send the photos later. The last step says the card will be sent. If LINE refuses the card, the summary still stands and the customer
+sends photos with the chat's own camera icon. It needs no
 Messaging API and no paid messages. TO VERIFY on a phone: that the camera button works from a card.
 
 ### 7. The map: Leaflet and OpenStreetMap with a fixed-centre pin

@@ -168,10 +168,10 @@ export function Wizard({
     // Sent on its own, so a refused card never costs the summary.
     try {
       await liff.sendPhotoCard(buildPhotoCard(built.body.usage.kind === 'bill_photo'));
-      dispatch({ type: 'delivery', delivery: 'sent_with_card' });
     } catch {
-      dispatch({ type: 'delivery', delivery: 'sent' });
+      // The chat's own camera icon still works.
     }
+    dispatch({ type: 'delivery', delivery: 'sent' });
   }, [api, built, liff, relogin, shownEstimate]);
 
   if (state.submission.status === 'done') {
