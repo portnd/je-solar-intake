@@ -2,11 +2,11 @@ import {
   BATTERY_LABELS,
   DAYTIME_USE_LABELS,
   PHASE_LABELS,
-  PHOTOS,
   PHOTO_LABELS,
   PLANNED_LOAD_LABELS,
   ROOF_LABELS,
 } from './labels.ts';
+import { photosFor } from './photo-card.ts';
 import { formatBaht, formatBahtRange, formatKw } from './money.ts';
 import type { IntakeBody, EstimateResult } from './survey.ts';
 
@@ -96,9 +96,7 @@ function compose(input: ChatSummaryInput, addressNote: string | null, note: stri
   lines.push(
     '',
     'รูปที่จะส่งเพิ่มเติม (หากสะดวก)',
-    ...PHOTOS.filter((photo) => photo !== 'bill' || body.usage.kind === 'bill_photo').map(
-      (photo) => `- ${PHOTO_LABELS[photo]}`,
-    ),
+    ...photosFor(body.usage.kind === 'bill_photo').map((photo) => `- ${PHOTO_LABELS[photo]}`),
   );
   lines.push('', 'รอวิศวกรตอบกลับในแชตนี้');
   return lines.join('\n');

@@ -1093,6 +1093,20 @@ a {
   color: var(--muted);
 }
 
+.photos__ways {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--amber-100);
+  color: var(--navy-900);
+}
+
+.photos__ways p {
+  margin: 0;
+}
+
 .photos__list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));

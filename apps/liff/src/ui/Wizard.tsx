@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react';
 import { buildChatSummary } from '../domain/chat-summary.ts';
+import { buildPhotoCard } from '../domain/photo-card.ts';
 import {
   FIELD_STEP,
   STEPS,
@@ -160,9 +161,16 @@ export function Wizard({
     }
     try {
       await liff.sendText(chatText);
-      dispatch({ type: 'delivery', delivery: 'sent' });
     } catch {
       dispatch({ type: 'delivery', delivery: 'not_sent' });
+      return;
+    }
+    // Sent on its own, so a refused card never costs the summary.
+    try {
+      await liff.sendPhotoCard(buildPhotoCard(built.body.usage.kind === 'bill_photo'));
+      dispatch({ type: 'delivery', delivery: 'sent_with_card' });
+    } catch {
+      dispatch({ type: 'delivery', delivery: 'sent' });
     }
   }, [api, built, liff, relogin, shownEstimate]);
 

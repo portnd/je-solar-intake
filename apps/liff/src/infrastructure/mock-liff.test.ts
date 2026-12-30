@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { buildPhotoCard } from '../domain/photo-card.ts';
 import { MOCK_ID_TOKEN, createMockLiff } from './mock-liff.ts';
 
 describe('createMockLiff', () => {
@@ -13,10 +14,12 @@ describe('createMockLiff', () => {
     expect(liff.getIDToken()).toBe(MOCK_ID_TOKEN);
     await liff.sendText('hello');
     expect(liff.sent).toEqual(['hello']);
+    await liff.sendPhotoCard(buildPhotoCard(false));
+    expect(liff.cards).toHaveLength(1);
     liff.login();
     liff.closeWindow();
     expect(liff.closed).toBe(true);
-    expect(info).toHaveBeenCalledTimes(2);
+    expect(info).toHaveBeenCalledTimes(3);
   });
 
   it('refuses calls before init, like the SDK', () => {
@@ -34,5 +37,6 @@ describe('createMockLiff', () => {
     await liff.init();
     expect(liff.isInClient()).toBe(false);
     await expect(liff.sendText('x')).rejects.toThrow(/failure/u);
+    await expect(liff.sendPhotoCard(buildPhotoCard(false))).rejects.toThrow(/failure/u);
   });
 });

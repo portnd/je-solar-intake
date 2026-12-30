@@ -178,7 +178,7 @@ export function EstimateStep({
         </Notice>
       )}
       <p className="fineprint">
-        เมื่อกดส่ง ข้อความสรุปจะเข้าแชต {config.business.name} จากบัญชี LINE ของคุณ
+        เมื่อกดส่ง ข้อความสรุปและการ์ดสำหรับถ่ายรูปจะเข้าแชต {config.business.name} จากบัญชี LINE ของคุณ
       </p>
       {chatPreview === null ? null : (
         <details className="preview">
