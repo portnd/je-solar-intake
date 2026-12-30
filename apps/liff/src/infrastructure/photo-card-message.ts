@@ -19,6 +19,7 @@ export function photoCardMessage(card: PhotoCard): LiffMessage {
         spacing: 'md',
         contents: [
           { type: 'text', text: card.title, weight: 'bold', size: 'lg', color: NAVY, wrap: true },
+          { type: 'text', text: card.reason, size: 'sm', color: MUTED, wrap: true },
           ...card.photos.map((photo, index) => ({
             type: 'text' as const,
             text: `${String(index + 1)}. ${photo}`,

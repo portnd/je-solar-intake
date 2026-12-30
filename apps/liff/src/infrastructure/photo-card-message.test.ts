@@ -7,7 +7,7 @@ describe('photoCardMessage', () => {
     const message = photoCardMessage(buildPhotoCard(false));
     expect(message).toMatchObject({
       type: 'flex',
-      altText: 'รูปตู้ไฟสำหรับวิศวกร',
+      altText: 'ส่งรูปตู้ไฟให้วิศวกร',
       contents: {
         type: 'bubble',
         footer: {
@@ -20,6 +20,7 @@ describe('photoCardMessage', () => {
       },
     });
     const text = JSON.stringify(message);
+    expect(text).toContain('เพื่อให้ประเมินราคาได้ใกล้เคียงยิ่งขึ้น');
     expect(text).toContain('1. ตู้ไฟระยะใกล้');
     expect(text).toContain('2. ตู้ไฟระยะไกล');
     expect(text).toContain('กรุณาอย่าไขหรือถอดฝาตู้ไฟ');
