@@ -187,6 +187,12 @@ The intake records only `usage_kind = 'bill_photo'` with no amount, so there is 
 chat summary says a photo is coming, and the done screen's button takes the customer back to the chat
 to send it. The photo stays in LINE; the server still stores no files.
 
+_Amended 2026-12-30 (founder):_ after sending, the done screen shows by example which photos make the
+price more accurate: the consumer unit up close, and the same unit from further back with the wall
+around it (plus the bill, when chosen). They are optional, go in the LINE chat, and the screen says
+not to unscrew or remove the cover. The chat summary lists them too, so the request is still visible
+after the app closes. The drawings are generic; no customer's photo is used.
+
 ### 7. The map: Leaflet and OpenStreetMap with a fixed-centre pin
 
 _Amended 2026-12-09: the founder allows no new paid service, and Google Maps needs a billing
@@ -220,6 +226,15 @@ are rounded to 6 decimals and must fall inside Thailand's bounding box.
     straight to confirmation and also holds the optional note to the engineer. The app always sends
     `surveySlots: []`. The API keeps accepting 0 to 3 dates, and the column is kept, so older
     clients and stored surveys still work. Dropping them from the contract is a later clean-up.
+
+  - _Amended 2026-12-30 (founder): as few taps and questions as possible._ The customer steps are
+    now consent → house pin → home → estimate and send. Roof, bill, daytime use and the optional
+    extras (battery, EV, more air conditioning) share the home step, and the bill slider is open
+    from the start. The confirm step is gone: the estimate step says a summary will be sent from
+    the customer's LINE account and lets them open the exact text first. The electrical phase is
+    no longer asked, because counting wires at the meter is hard; the app sends `phase: 'unsure'`
+    and the engineer reads it from the board photo (§6). An unticked battery is sent as `unsure`,
+    never as "no". The API contract and the stored values are unchanged.
 
 ### 9. Telling the engineer, and the staff side
 

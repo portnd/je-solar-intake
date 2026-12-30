@@ -44,35 +44,25 @@ describe('validateStep', () => {
     expect(validateStep('location', draft({ addressNote: ` ${'ก'.repeat(200)} ` }))).toEqual({});
   });
 
-  it('requires roof type and phase', () => {
-    expect(validateStep('roof', EMPTY_DRAFT)).toEqual({
+  it('requires the roof, a bill and daytime use on the home step', () => {
+    expect(validateStep('home', EMPTY_DRAFT)).toEqual({
       roofType: MESSAGES.roofType,
-      phase: MESSAGES.phase,
-    });
-  });
-
-  it('requires a usage answer, a valid bill when chosen, and daytime use', () => {
-    expect(validateStep('usage', EMPTY_DRAFT)).toEqual({
-      usage: MESSAGES.usage,
+      billBaht: MESSAGES.billEmpty,
       daytimeUse: MESSAGES.daytimeUse,
     });
-    expect(validateStep('usage', draft({ billBaht: '' }))).toEqual({
-      billBaht: MESSAGES.billEmpty,
-    });
-    expect(validateStep('usage', draft({ billBaht: '12.5' }))).toEqual({
+    expect(validateStep('home', draft({ billBaht: '12.5' }))).toEqual({
       billBaht: MESSAGES.billNotWhole,
     });
-    expect(validateStep('usage', draft({ billBaht: '0' }))).toEqual({
+    expect(validateStep('home', draft({ billBaht: '0' }))).toEqual({
       billBaht: MESSAGES.billRange,
     });
-    expect(validateStep('usage', draft({ usageKind: 'unsure', billBaht: 'junk' }))).toEqual({});
+    expect(validateStep('home', draft({ usageKind: 'unsure', billBaht: 'junk' }))).toEqual({});
   });
 
-  it('requires battery interest; planned loads are optional', () => {
-    expect(validateStep('household', EMPTY_DRAFT)).toEqual({
-      batteryInterest: MESSAGES.batteryInterest,
-    });
-    expect(validateStep('household', draft({ plannedLoads: [] }))).toEqual({});
+  it('never asks for the extras: planned loads and the battery are optional', () => {
+    expect(validateStep('home', draft({ plannedLoads: [], batteryInterest: 'unsure' }))).toEqual(
+      {},
+    );
   });
 
   it('checks the note to the engineer on the estimate step', () => {
@@ -101,7 +91,7 @@ describe('helpers', () => {
 
   it('finds the first incomplete step', () => {
     expect(firstIncompleteStep(COMPLETE_DRAFT)).toBeNull();
-    expect(firstIncompleteStep(draft({ phase: null }))).toBe('roof');
+    expect(firstIncompleteStep(draft({ roofType: null }))).toBe('home');
     expect(firstIncompleteStep(EMPTY_DRAFT)).toBe('consent');
   });
 
@@ -114,12 +104,13 @@ describe('helpers', () => {
     expect(fieldKeyFor('location.lat')).toBe('location');
     expect(fieldKeyFor('addressNote')).toBe('addressNote');
     expect(fieldKeyFor('roofType')).toBe('roofType');
-    expect(fieldKeyFor('phase')).toBe('phase');
+    // Not on screen, so a rejection is shown as a general message.
+    expect(fieldKeyFor('phase')).toBeNull();
     expect(fieldKeyFor('usage.amountSatang')).toBe('billBaht');
     expect(fieldKeyFor('usage.kind')).toBe('usage');
     expect(fieldKeyFor('daytimeUse')).toBe('daytimeUse');
     expect(fieldKeyFor('plannedLoads.1')).toBe('plannedLoads');
-    expect(fieldKeyFor('batteryInterest')).toBe('batteryInterest');
+    expect(fieldKeyFor('batteryInterest')).toBeNull();
     expect(fieldKeyFor('surveySlots.0.date')).toBeNull();
     expect(fieldKeyFor('note')).toBe('note');
     expect(fieldKeyFor('source')).toBeNull();
@@ -145,14 +136,13 @@ describe('buildEstimateRequest', () => {
     expect(
       buildEstimateRequest(draft({ usageKind: 'bill_photo', billBaht: 'junk' }))?.usage,
     ).toEqual({ kind: 'bill_photo' });
-    expect(validateStep('usage', draft({ usageKind: 'bill_photo', billBaht: 'junk' }))).toEqual({});
+    expect(validateStep('home', draft({ usageKind: 'bill_photo', billBaht: 'junk' }))).toEqual({});
   });
 
   it('is null while an answer it needs is missing or invalid', () => {
     expect(buildEstimateRequest(EMPTY_DRAFT)).toBeNull();
     expect(buildEstimateRequest(draft({ billBaht: 'abc' }))).toBeNull();
     expect(buildEstimateRequest(draft({ daytimeUse: null }))).toBeNull();
-    expect(buildEstimateRequest(draft({ batteryInterest: null }))).toBeNull();
   });
 
   it('keys requests by content, not load order', () => {
@@ -202,8 +192,7 @@ describe('buildIntake', () => {
 });
 
 describe('the customer path', () => {
-  it('goes from the estimate straight to the confirmation', () => {
-    expect(STEPS).not.toContain('schedule');
-    expect(STEPS.indexOf('confirm')).toBe(STEPS.indexOf('estimate') + 1);
+  it('is three short steps after the consent, ending where the customer sends', () => {
+    expect(STEPS).toEqual(['consent', 'location', 'home', 'estimate']);
   });
 });

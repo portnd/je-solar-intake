@@ -2,6 +2,8 @@ import {
   BATTERY_LABELS,
   DAYTIME_USE_LABELS,
   PHASE_LABELS,
+  PHOTOS,
+  PHOTO_LABELS,
   PLANNED_LOAD_LABELS,
   ROOF_LABELS,
 } from './labels.ts';
@@ -73,7 +75,7 @@ function compose(input: ChatSummaryInput, addressNote: string | null, note: stri
   if (addressNote !== null) lines.push(`รายละเอียดที่อยู่: ${addressNote}`);
   lines.push(
     `หลังคา: ${labelOf(ROOF_LABELS, body.roofType)}`,
-    `ระบบไฟ: ${labelOf(PHASE_LABELS, body.phase)}`,
+    `ระบบไฟ: ${body.phase === 'unsure' ? 'รอดูจากรูปตู้ไฟ' : labelOf(PHASE_LABELS, body.phase)}`,
     `ค่าไฟต่อเดือน: ${usageLine(body.usage)}`,
     `การใช้ไฟกลางวัน: ${labelOf(DAYTIME_USE_LABELS, body.daytimeUse)}`,
     `แผนเพิ่มอุปกรณ์: ${
@@ -81,7 +83,7 @@ function compose(input: ChatSummaryInput, addressNote: string | null, note: stri
         ? 'ไม่มี'
         : body.plannedLoads.map((load) => labelOf(PLANNED_LOAD_LABELS, load)).join(', ')
     }`,
-    `แบตเตอรี่: ${labelOf(BATTERY_LABELS, body.batteryInterest)}`,
+    `แบตเตอรี่: ${body.batteryInterest === 'unsure' ? 'ยังไม่ได้เลือก' : labelOf(BATTERY_LABELS, body.batteryInterest)}`,
   );
   if (note !== null) lines.push('', `หมายเหตุ: ${note}`);
   if (estimate?.kind === 'estimate') {
@@ -90,6 +92,14 @@ function compose(input: ChatSummaryInput, addressNote: string | null, note: stri
       `ราคาเบื้องต้นที่แสดง: ระบบ ${formatKw(estimate.watt)} (${String(estimate.panelCount)} แผง) ${formatBahtRange(estimate.priceSatang)}`,
     );
   }
+  // Stays in the chat, so the customer still knows what to photograph after the app closes.
+  lines.push(
+    '',
+    'รูปที่จะส่งเพิ่มเติม (หากสะดวก)',
+    ...PHOTOS.filter((photo) => photo !== 'bill' || body.usage.kind === 'bill_photo').map(
+      (photo) => `- ${PHOTO_LABELS[photo]}`,
+    ),
+  );
   lines.push('', 'รอวิศวกรตอบกลับในแชตนี้');
   return lines.join('\n');
 }

@@ -5,7 +5,6 @@ import {
   parseLocation,
   type BatteryInterest,
   type DaytimeUse,
-  type ElectricalPhase,
   type Location,
   type PlannedLoad,
   type RoofType,
@@ -18,15 +17,7 @@ import type { EstimateRequest, IntakeBody, SurveyConfig, UsageBody } from './sur
  * starts again, so nothing personal is left in the phone's storage.
  */
 
-export const STEPS = [
-  'consent',
-  'location',
-  'roof',
-  'usage',
-  'household',
-  'estimate',
-  'confirm',
-] as const;
+export const STEPS = ['consent', 'location', 'home', 'estimate'] as const;
 export type Step = (typeof STEPS)[number];
 
 /** `bill_photo`: the customer sends the bill in the LINE chat after submitting (ADR 0001 §6). */
@@ -38,13 +29,13 @@ export interface SurveyDraft {
   readonly location: Location | null;
   readonly addressNote: string;
   readonly roofType: RoofType | null;
-  readonly phase: ElectricalPhase | null;
-  readonly usageKind: UsageChoice | null;
+  readonly usageKind: UsageChoice;
   /** As typed, so the input keeps what the customer sees. */
   readonly billBaht: string;
   readonly daytimeUse: DaytimeUse | null;
   readonly plannedLoads: readonly PlannedLoad[];
-  readonly batteryInterest: BatteryInterest | null;
+  /** `unsure` until the customer ticks the battery; the app never asks for a "no". */
+  readonly batteryInterest: BatteryInterest;
   readonly note: string;
 }
 
@@ -53,12 +44,11 @@ export const EMPTY_DRAFT: SurveyDraft = {
   location: null,
   addressNote: '',
   roofType: null,
-  phase: null,
-  usageKind: null,
+  usageKind: 'bill_amount',
   billBaht: '',
   daytimeUse: null,
   plannedLoads: [],
-  batteryInterest: null,
+  batteryInterest: 'unsure',
   note: '',
 };
 
@@ -68,12 +58,10 @@ export const FIELD_KEYS = [
   'location',
   'addressNote',
   'roofType',
-  'phase',
   'usage',
   'billBaht',
   'daytimeUse',
   'plannedLoads',
-  'batteryInterest',
   'note',
 ] as const;
 export type FieldKey = (typeof FIELD_KEYS)[number];
@@ -95,13 +83,11 @@ export const FIELD_STEP: Readonly<Record<FieldKey, Step>> = {
   consent: 'consent',
   location: 'location',
   addressNote: 'location',
-  roofType: 'roof',
-  phase: 'roof',
-  usage: 'usage',
-  billBaht: 'usage',
-  daytimeUse: 'usage',
-  plannedLoads: 'household',
-  batteryInterest: 'household',
+  roofType: 'home',
+  usage: 'home',
+  billBaht: 'home',
+  daytimeUse: 'home',
+  plannedLoads: 'home',
   note: 'estimate',
 };
 
@@ -111,14 +97,12 @@ export const MESSAGES = {
   locationOutside: 'ตำแหน่งนี้อยู่นอกประเทศไทย กรุณาเลื่อนหมุดให้อยู่บนบ้านของคุณ',
   addressNote: `รายละเอียดที่อยู่ยาวได้ไม่เกิน ${String(MAX_ADDRESS_NOTE_CHARS)} ตัวอักษร`,
   roofType: 'กรุณาเลือกประเภทหลังคา',
-  phase: 'กรุณาเลือกระบบไฟของบ้าน',
   usage: 'กรุณาเลือกวิธีบอกค่าไฟของบ้าน',
   billEmpty: 'กรุณาเลื่อนแถบหรือพิมพ์ค่าไฟต่อเดือนโดยประมาณ',
   billNotWhole: 'กรอกเป็นจำนวนเงินเต็มบาท เช่น 2500',
   billRange: 'ค่าไฟต้องอยู่ระหว่าง 1 ถึง 1,000,000 บาท',
   daytimeUse: 'กรุณาเลือกการใช้ไฟช่วงกลางวัน',
   plannedLoads: 'กรุณาตรวจสอบแผนการใช้ไฟอีกครั้ง',
-  batteryInterest: 'กรุณาเลือกความสนใจแบตเตอรี่',
   note: `หมายเหตุยาวได้ไม่เกิน ${String(MAX_CUSTOMER_NOTE_CHARS)} ตัวอักษร`,
   consentOutdated: 'ข้อความยินยอมมีการปรับปรุง กรุณาปิดแล้วเปิดหน้านี้ใหม่',
 } as const;
@@ -134,7 +118,6 @@ export function textLength(value: string): number {
 }
 
 function usageErrors(draft: SurveyDraft): FieldErrors {
-  if (draft.usageKind === null) return { usage: MESSAGES.usage };
   if (draft.usageKind !== 'bill_amount') return {};
   const bill = parseBillBaht(draft.billBaht);
   if (bill.ok) return {};
@@ -162,21 +145,13 @@ export function validateStep(step: Step, draft: SurveyDraft): FieldErrors {
         errors.addressNote = MESSAGES.addressNote;
       }
       break;
-    case 'roof':
+    case 'home':
       if (draft.roofType === null) errors.roofType = MESSAGES.roofType;
-      if (draft.phase === null) errors.phase = MESSAGES.phase;
-      break;
-    case 'usage':
       Object.assign(errors, usageErrors(draft));
       if (draft.daytimeUse === null) errors.daytimeUse = MESSAGES.daytimeUse;
       break;
-    case 'household':
-      if (draft.batteryInterest === null) errors.batteryInterest = MESSAGES.batteryInterest;
-      break;
     case 'estimate':
       if (textLength(draft.note) > MAX_CUSTOMER_NOTE_CHARS) errors.note = MESSAGES.note;
-      break;
-    case 'confirm':
       break;
   }
   return errors;
@@ -188,7 +163,6 @@ export function firstIncompleteStep(draft: SurveyDraft): Step | null {
 }
 
 function usageBody(draft: SurveyDraft): UsageBody | null {
-  if (draft.usageKind === null) return null;
   if (draft.usageKind !== 'bill_amount') return { kind: draft.usageKind };
   const bill = parseBillBaht(draft.billBaht);
   return bill.ok ? { kind: 'bill_amount', amountSatang: bill.satang } : null;
@@ -197,7 +171,7 @@ function usageBody(draft: SurveyDraft): UsageBody | null {
 /** The estimate preview's body, or `null` while an answer it needs is missing. */
 export function buildEstimateRequest(draft: SurveyDraft): EstimateRequest | null {
   const usage = usageBody(draft);
-  if (usage === null || draft.daytimeUse === null || draft.batteryInterest === null) return null;
+  if (usage === null || draft.daytimeUse === null) return null;
   return {
     usage,
     daytimeUse: draft.daytimeUse,
@@ -237,16 +211,12 @@ export function fieldKeyFor(path: string): FieldKey | null {
       return 'addressNote';
     case 'roofType':
       return 'roofType';
-    case 'phase':
-      return 'phase';
     case 'usage':
       return path === 'usage.amountSatang' ? 'billBaht' : 'usage';
     case 'daytimeUse':
       return 'daytimeUse';
     case 'plannedLoads':
       return 'plannedLoads';
-    case 'batteryInterest':
-      return 'batteryInterest';
     case 'note':
       return 'note';
     default:
@@ -266,10 +236,8 @@ export function rejectedFieldMessage(field: FieldKey): string {
     case 'usage':
     case 'addressNote':
     case 'roofType':
-    case 'phase':
     case 'daytimeUse':
     case 'plannedLoads':
-    case 'batteryInterest':
     case 'note':
       return MESSAGES[field];
   }
@@ -290,9 +258,7 @@ export function buildIntake(
     incomplete !== null ||
     draft.location === null ||
     draft.roofType === null ||
-    draft.phase === null ||
     draft.daytimeUse === null ||
-    draft.batteryInterest === null ||
     usage === null
   ) {
     const first = firstError(incomplete === null ? {} : validateStep(incomplete, draft));
@@ -308,7 +274,8 @@ export function buildIntake(
     daytimeUse: draft.daytimeUse,
     plannedLoads: [...draft.plannedLoads],
     batteryInterest: draft.batteryInterest,
-    phase: draft.phase,
+    // Not asked: counting wires at the meter is hard. The engineer reads it from the board photo.
+    phase: 'unsure',
     usage,
     // A visit is arranged later in the chat, once the customer and JE agree to go ahead.
     surveySlots: [],

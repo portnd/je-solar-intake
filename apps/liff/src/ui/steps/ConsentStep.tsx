@@ -14,7 +14,7 @@ export function ConsentStep({ config, draft, errors, update, next }: StepProps):
     <Screen
       brandName={name}
       title="ประเมินระบบโซล่าเซลล์ฟรี"
-      lead={`ตอบคำถามสั้น ๆ ประมาณ 2 นาที แล้ววิศวกรของ ${name.replaceAll(' ', '\u00a0')} จะตอบกลับในแชต LINE นี้`}
+      lead={`ปักหมุดบ้านและบอกค่าไฟ แล้ววิศวกรของ ${name.replaceAll(' ', '\u00a0')} จะตอบกลับในแชต LINE นี้`}
       footer={<StepActions onNext={next} nextLabel="เริ่มเลย" />}
     >
       <ul className="promise">

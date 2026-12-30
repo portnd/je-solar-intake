@@ -15,28 +15,21 @@ import type { EstimateRequest, SurveyConfig } from '../domain/survey.ts';
 import type { SurveyApi } from '../infrastructure/api-client.ts';
 import type { LocatePosition } from '../infrastructure/geolocation.ts';
 import type { LiffPort } from '../infrastructure/liff-port.ts';
-import { Spinner } from './components/controls.tsx';
-import { Screen, type ProgressProps } from './components/Layout.tsx';
+import type { ProgressProps } from './components/Layout.tsx';
 import { INITIAL_STATE, wizardReducer } from './state.ts';
-import { ConfirmStep } from './steps/ConfirmStep.tsx';
 import { ConsentStep } from './steps/ConsentStep.tsx';
 import { DoneStep } from './steps/DoneStep.tsx';
 import { EstimateStep } from './steps/EstimateStep.tsx';
-import { HouseholdStep } from './steps/HouseholdStep.tsx';
+import { HomeStep } from './steps/HomeStep.tsx';
 import type { Basemap } from './map/basemaps.ts';
 import { LocationStep } from './steps/LocationStep.tsx';
-import { RoofStep } from './steps/RoofStep.tsx';
-import { UsageStep } from './steps/UsageStep.tsx';
 import type { StepProps } from './steps/step-props.ts';
 
 export const STEP_LABELS: Readonly<Record<Step, string>> = {
   consent: 'เริ่มต้น',
   location: 'ตำแหน่งบ้าน',
-  roof: 'หลังคาและระบบไฟ',
-  usage: 'การใช้ไฟ',
-  household: 'แผนในบ้าน',
-  estimate: 'ราคาเบื้องต้น',
-  confirm: 'ตรวจสอบและส่ง',
+  home: 'บ้านและค่าไฟ',
+  estimate: 'ดูผลและส่ง',
 };
 
 /** Steps after the consent screen are counted in the progress bar. */
@@ -119,23 +112,18 @@ export function Wizard({
       : null;
 
   const built = useMemo(
-    () => (step === 'confirm' ? buildIntake(state.draft, config, source()) : null),
+    () => (step === 'estimate' ? buildIntake(state.draft, config, source()) : null),
     [step, state.draft, config, source],
   );
 
-  useEffect(() => {
-    if (built !== null && !built.ok) {
-      dispatch({
-        type: 'reject',
-        field: built.field,
-        step: FIELD_STEP[built.field],
-        message: built.message,
-      });
-    }
-  }, [built]);
-
   const submit = useCallback(async (): Promise<void> => {
-    if (submitting.current || built?.ok !== true) return;
+    if (submitting.current || built === null) return;
+    if (!built.ok) {
+      const { field, message } = built;
+      dispatch({ type: 'reject', field, step: FIELD_STEP[field], message });
+      revealFirstError();
+      return;
+    }
     submitting.current = true;
     dispatch({ type: 'submit_pending' });
     const result = await api.submitIntake(built.body);
@@ -217,12 +205,8 @@ export function Wizard({
       return <ConsentStep {...common} />;
     case 'location':
       return <LocationStep {...common} locate={locate} basemaps={basemaps} />;
-    case 'roof':
-      return <RoofStep {...common} />;
-    case 'usage':
-      return <UsageStep {...common} />;
-    case 'household':
-      return <HouseholdStep {...common} />;
+    case 'home':
+      return <HomeStep {...common} />;
     case 'estimate':
       return (
         <EstimateStep
@@ -230,7 +214,15 @@ export function Wizard({
           progress={common.progress}
           estimate={estimate}
           back={common.back}
-          next={common.next}
+          submit={() => {
+            void submit();
+          }}
+          submission={state.submission}
+          chatPreview={
+            built?.ok === true
+              ? buildChatSummary({ referenceCode: null, body: built.body, estimate: shownEstimate })
+              : null
+          }
           note={state.draft.note}
           noteError={state.errors.note}
           onNoteChange={(note) => {
@@ -238,33 +230,6 @@ export function Wizard({
           }}
           retry={() => {
             if (request !== null && requestKey !== null) void loadEstimate(request, requestKey);
-          }}
-        />
-      );
-    case 'confirm':
-      if (built?.ok !== true) {
-        return (
-          <Screen brandName={config.business.name} title={STEP_LABELS.confirm}>
-            <Spinner label="กำลังตรวจสอบข้อมูล…" />
-          </Screen>
-        );
-      }
-      return (
-        <ConfirmStep
-          config={config}
-          progress={common.progress}
-          chatPreview={buildChatSummary({
-            referenceCode: null,
-            body: built.body,
-            estimate: shownEstimate,
-          })}
-          submission={state.submission}
-          submit={() => {
-            void submit();
-          }}
-          back={common.back}
-          goto={(target) => {
-            dispatch({ type: 'goto', step: target });
           }}
         />
       );

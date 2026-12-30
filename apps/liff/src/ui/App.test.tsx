@@ -96,47 +96,38 @@ async function passLocation(user: UserEvent): Promise<void> {
   await click(user, 'ถัดไป');
 }
 
-async function passRoof(user: UserEvent): Promise<void> {
-  await user.click(screen.getByRole('radio', { name: /เมทัลชีท/u }));
-  await user.click(screen.getByRole('radio', { name: /ไฟ 1 เฟส/u }));
-  await click(user, 'ถัดไป');
-}
-
 /** How the walk answers the bill: typed text, "not sure" (`null`) or a photo in the chat. */
 const PHOTO = Symbol('photo');
 type BillAnswer = string | null | typeof PHOTO;
 
-async function passUsage(user: UserEvent, bill: BillAnswer = '2,500'): Promise<void> {
+async function passHome(user: UserEvent, bill: BillAnswer = '2,500'): Promise<void> {
+  await user.click(screen.getByRole('radio', { name: /เมทัลชีท/u }));
   if (bill === null) {
-    await user.click(screen.getByRole('radio', { name: /^ไม่แน่ใจ/u }));
+    await click(user, 'ไม่แน่ใจค่าไฟ');
   } else if (bill === PHOTO) {
-    await user.click(screen.getByRole('radio', { name: /ส่งรูปบิลค่าไฟในแชต/u }));
+    await click(user, 'ส่งรูปบิลแทน');
   } else {
-    await user.click(screen.getByRole('radio', { name: /เลือกค่าไฟเฉลี่ยต่อเดือน/u }));
-    await user.type(screen.getByRole('textbox', { name: 'หรือพิมพ์ค่าไฟตามบิล' }), bill);
+    const box = screen.getByRole('textbox', { name: 'หรือพิมพ์ค่าไฟตามบิล' });
+    await user.clear(box);
+    await user.type(box, bill);
   }
   await user.click(screen.getByRole('radio', { name: /บางส่วน/u }));
-  await click(user, 'ถัดไป');
-}
-
-async function passHousehold(user: UserEvent): Promise<void> {
   await user.click(screen.getByRole('checkbox', { name: /รถยนต์ไฟฟ้า/u }));
-  await user.click(screen.getByRole('radio', { name: /ไม่แน่ใจ/u }));
-  await click(user, 'ถัดไป');
+  await click(user, 'ดูผลประเมิน');
 }
 
 async function walkToEstimate(user: UserEvent, bill: BillAnswer = '2,500'): Promise<void> {
   await passConsent(user);
   await passLocation(user);
-  await passRoof(user);
-  await passUsage(user, bill);
-  await passHousehold(user);
+  await passHome(user, bill);
 }
 
-async function walkToConfirm(user: UserEvent, bill: BillAnswer = '2,500'): Promise<void> {
+/** The last screen, once the estimate has settled and sending is allowed. */
+async function walkToSend(user: UserEvent, bill: BillAnswer = '2,500'): Promise<void> {
   await walkToEstimate(user, bill);
-  await click(user, 'ตรวจสอบข้อมูล');
-  await screen.findByRole('heading', { name: 'ตรวจสอบก่อนส่ง' });
+  await waitFor(() => {
+    expect(screen.getByRole('button', { name: 'ส่งให้วิศวกร' })).toBeEnabled();
+  });
 }
 
 const preview = (): string => screen.getByLabelText('ข้อความที่จะส่ง').textContent;
@@ -156,15 +147,15 @@ describe('the survey', () => {
     });
     // A visit is arranged later in the chat, so the app offers no booking.
     expect(screen.queryByRole('button', { name: /นัดสำรวจ/u })).toBeNull();
-    await click(user, 'ตรวจสอบข้อมูล');
-    await screen.findByRole('heading', { name: 'ตรวจสอบก่อนส่ง' });
-    expect(screen.getByText('ข้อความนี้จะถูกส่งในแชตถึง JE Solar')).toBeInTheDocument();
+    expect(
+      screen.getByText('เมื่อกดส่ง ข้อความสรุปจะเข้าแชต JE Solar จากบัญชี LINE ของคุณ'),
+    ).toBeInTheDocument();
     const shown = preview();
     expect(shown).toContain('ขอประเมินระบบโซล่าเซลล์');
     expect(shown).toContain('ราคาเบื้องต้นที่แสดง: ระบบ 5 kW');
     expect(shown).not.toContain('นัดสำรวจ');
 
-    await click(user, 'ยืนยันและส่ง');
+    await click(user, 'ส่งให้วิศวกร');
     expect(await screen.findByText('JE-7K3QX')).toBeInTheDocument();
     expect(api.submitIntake).toHaveBeenCalledTimes(1);
     expect(api.submitIntake).toHaveBeenCalledWith({
@@ -175,7 +166,7 @@ describe('the survey', () => {
       daytimeUse: 'some',
       plannedLoads: ['ev'],
       batteryInterest: 'unsure',
-      phase: 'single',
+      phase: 'unsure',
       usage: { kind: 'bill_amount', amountSatang: 250_000 },
       surveySlots: [],
       note: null,
@@ -186,7 +177,7 @@ describe('the survey', () => {
     // What reached the chat is what the customer read, with the code filled in.
     const sent = liff.sendText.mock.calls[0]?.[0] ?? '';
     expect(sent).toBe(shown.replace('(ได้รับหลังกดส่ง)', 'JE-7K3QX'));
-    await click(user, 'กลับไปที่แชต');
+    await click(user, 'ไปส่งรูปในแชต');
     expect(liff.closeWindow).toHaveBeenCalled();
   });
 
@@ -195,14 +186,8 @@ describe('the survey', () => {
     await walkToEstimate(user);
     await screen.findByText('5 kW');
     await user.type(screen.getByRole('textbox', { name: /ฝากถึงวิศวกร/u }), 'สะดวกคุยช่วงเย็น');
-    await click(user, 'ตรวจสอบข้อมูล');
-    await screen.findByRole('heading', { name: 'ตรวจสอบก่อนส่ง' });
     expect(preview()).toContain('หมายเหตุ: สะดวกคุยช่วงเย็น');
-    // The edit link and the back button both return to the note.
-    await click(user, 'ฝากถึงวิศวกร');
-    expect(screen.getByRole('textbox', { name: /ฝากถึงวิศวกร/u })).toHaveValue('สะดวกคุยช่วงเย็น');
-    await click(user, 'ตรวจสอบข้อมูล');
-    await click(user, 'ยืนยันและส่ง');
+    await click(user, 'ส่งให้วิศวกร');
     await screen.findByText('JE-7K3QX');
     expect(api.submitIntake).toHaveBeenCalledWith(
       expect.objectContaining({ note: 'สะดวกคุยช่วงเย็น', surveySlots: [] }),
@@ -213,8 +198,7 @@ describe('the survey', () => {
     const { api, user } = setup();
     await passConsent(user);
     await passLocation(user);
-    await passRoof(user);
-    await user.click(screen.getByRole('radio', { name: /เลือกค่าไฟเฉลี่ยต่อเดือน/u }));
+    await user.click(screen.getByRole('radio', { name: /เมทัลชีท/u }));
     const slider = screen.getByRole('slider', { name: 'ค่าไฟเฉลี่ยต่อเดือน' });
     expect(slider).toHaveAttribute('aria-valuetext', 'ยังไม่ได้เลือก');
     expect(screen.getByText('เลื่อนแถบเพื่อเลือก')).toBeInTheDocument();
@@ -227,8 +211,7 @@ describe('the survey', () => {
     expect(slider).toHaveValue('20000');
     expect(slider).toHaveAttribute('aria-valuetext', '45,000 บาทต่อเดือน');
     await user.click(screen.getByRole('radio', { name: /บางส่วน/u }));
-    await click(user, 'ถัดไป');
-    await passHousehold(user);
+    await click(user, 'ดูผลประเมิน');
     await waitFor(() => {
       expect(api.estimate).toHaveBeenCalledWith(
         expect.objectContaining({ usage: { kind: 'bill_amount', amountSatang: 4_500_000 } }),
@@ -236,31 +219,53 @@ describe('the survey', () => {
     });
   });
 
-  it('lets the customer send the bill photo in the chat instead, and reminds them at the end', async () => {
+  it('takes the resting amount when the customer taps the slider without moving it', async () => {
+    const { user } = setup();
+    await passConsent(user);
+    await passLocation(user);
+    const slider = screen.getByRole<HTMLInputElement>('slider', { name: 'ค่าไฟเฉลี่ยต่อเดือน' });
+    const resting = Number(slider.value).toLocaleString('en-US');
+    await user.click(slider);
+    expect(slider).toHaveAttribute('aria-valuetext', `${resting} บาทต่อเดือน`);
+  });
+
+  it('lets the customer send the bill photo in the chat instead, and shows it among the photos', async () => {
     const { api, liff, user } = setup();
     await passConsent(user);
     await passLocation(user);
-    await passRoof(user);
-    await user.click(screen.getByRole('radio', { name: /ส่งรูปบิลค่าไฟในแชต/u }));
+    await click(user, 'ส่งรูปบิลแทน');
     expect(screen.getByText(/ไม่ถูกเก็บในระบบนี้/u)).toBeInTheDocument();
     expect(screen.queryByRole('slider')).toBeNull();
-    await user.click(screen.getByRole('radio', { name: /บางส่วน/u }));
-    await click(user, 'ถัดไป');
-    await passHousehold(user);
-    await click(user, 'ตรวจสอบข้อมูล');
-    await screen.findByRole('heading', { name: 'ตรวจสอบก่อนส่ง' });
+    // Changing their mind brings the slider back.
+    await click(user, 'เลือกค่าไฟเอง');
+    expect(screen.getByRole('slider')).toBeInTheDocument();
+    await passHome(user, PHOTO);
     expect(preview()).toContain('ค่าไฟต่อเดือน: จะส่งรูปบิลค่าไฟในแชตนี้');
     expect(api.estimate).toHaveBeenCalledWith(
       expect.objectContaining({ usage: { kind: 'bill_photo' } }),
     );
 
-    await click(user, 'ยืนยันและส่ง');
-    expect(await screen.findByText('อย่าลืมส่งรูปบิลค่าไฟ')).toBeInTheDocument();
+    await click(user, 'ส่งให้วิศวกร');
+    expect(await screen.findByText('บิลค่าไฟเดือนล่าสุด')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'รบกวนขอรูปบิลและตู้ไฟเพิ่มเติม' })).toBeInTheDocument();
     expect(api.submitIntake).toHaveBeenCalledWith(
       expect.objectContaining({ usage: { kind: 'bill_photo' } }),
     );
-    await click(user, 'ไปส่งรูปบิลในแชต');
+    await click(user, 'ไปส่งรูปในแชต');
     expect(liff.closeWindow).toHaveBeenCalled();
+  });
+
+  it('shows which photos of the board help, as an option, with the safety line', async () => {
+    const { user } = setup();
+    await walkToSend(user);
+    await click(user, 'ส่งให้วิศวกร');
+    expect(await screen.findByText('ตู้ไฟระยะใกล้')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'รบกวนขอรูปตู้ไฟเพิ่มเติม' })).toBeInTheDocument();
+    expect(screen.getByText('ตู้ไฟระยะไกล ให้เห็นบริเวณรอบตู้')).toBeInTheDocument();
+    expect(screen.getByText(/กรุณาอย่าไขหรือถอดฝาตู้ไฟ/u)).toBeInTheDocument();
+    expect(screen.getByText(/ส่งในแชตนี้ภายหลังได้/u)).toBeInTheDocument();
+    // The bill was given as an amount, so it is not asked for again.
+    expect(screen.queryByText('บิลค่าไฟเดือนล่าสุด')).toBeNull();
   });
 
   it('never sends twice, however often the button is tapped', async () => {
@@ -274,8 +279,8 @@ describe('the survey', () => {
       ),
     });
     const { user } = setup({ api });
-    await walkToConfirm(user);
-    const button = screen.getByRole('button', { name: 'ยืนยันและส่ง' });
+    await walkToSend(user);
+    const button = screen.getByRole('button', { name: 'ส่งให้วิศวกร' });
     await user.click(button);
     await user.click(button);
     expect(screen.getByRole('button', { name: /กำลังส่ง/u })).toBeDisabled();
@@ -289,11 +294,11 @@ describe('the survey', () => {
     const copy = vi.fn<(text: string) => Promise<void>>(() => Promise.resolve());
     const liff = fakeLiff({ isInClient: vi.fn<LiffPort['isInClient']>(() => false) });
     const { user } = setup({ liff, copy });
-    await walkToConfirm(user);
-    await click(user, 'ยืนยันและส่ง');
+    await walkToSend(user);
+    await click(user, 'ส่งให้วิศวกร');
     expect(await screen.findByText('กรุณาบันทึกหน้าจอนี้ไว้')).toBeInTheDocument();
     expect(liff.sendText).not.toHaveBeenCalled();
-    expect(screen.queryByRole('button', { name: 'กลับไปที่แชต' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'ไปส่งรูปในแชต' })).toBeNull();
     await click(user, 'คัดลอกข้อความ');
     expect(copy.mock.calls[0]?.[0]).toContain('JE-7K3QX');
     expect(await screen.findByRole('button', { name: 'คัดลอกแล้ว' })).toBeInTheDocument();
@@ -305,8 +310,8 @@ describe('the survey', () => {
     });
     const copy = vi.fn<(text: string) => Promise<void>>(() => Promise.reject(new Error('denied')));
     const { user } = setup({ liff, copy });
-    await walkToConfirm(user);
-    await click(user, 'ยืนยันและส่ง');
+    await walkToSend(user);
+    await click(user, 'ส่งให้วิศวกร');
     expect(await screen.findByText('กรุณาบันทึกหน้าจอนี้ไว้')).toBeInTheDocument();
     expect(screen.getByText('JE-7K3QX')).toBeInTheDocument();
     await click(user, 'คัดลอกข้อความ');
@@ -323,9 +328,9 @@ describe('the survey', () => {
       ),
     });
     const { user } = setup({ api });
-    await walkToConfirm(user);
-    await click(user, 'ยืนยันและส่ง');
-    expect(await screen.findByRole('heading', { name: 'การใช้ไฟฟ้าของบ้าน' })).toBeInTheDocument();
+    await walkToSend(user);
+    await click(user, 'ส่งให้วิศวกร');
+    expect(await screen.findByRole('heading', { name: 'บ้านและค่าไฟ' })).toBeInTheDocument();
     expect(screen.getByText(MESSAGES.billRange)).toBeInTheDocument();
   });
 
@@ -337,24 +342,21 @@ describe('the survey', () => {
       'กรุณารอ ประมาณ 1 ชั่วโมง แล้วลองอีกครั้ง',
     ],
     [{ kind: 'unavailable' as const }, 'เชื่อมต่อระบบไม่สำเร็จ'],
-  ])(
-    'shows a submit failure on the confirm screen and allows a retry (%#)',
-    async (error, text) => {
-      const api = fakeApi({
-        submitIntake: vi.fn<SurveyApi['submitIntake']>(() =>
-          Promise.resolve({ ok: false as const, error }),
-        ),
-      });
-      const { user } = setup({ api });
-      await walkToConfirm(user);
-      await click(user, 'ยืนยันและส่ง');
-      expect(await screen.findByText(text)).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: /โทร/u })).toHaveAttribute('href', 'tel:0935982979');
-      api.submitIntake.mockImplementation(() => ok(CREATED));
-      await click(user, 'ยืนยันและส่ง');
-      expect(await screen.findByText('JE-7K3QX')).toBeInTheDocument();
-    },
-  );
+  ])('shows a submit failure on the last screen and allows a retry (%#)', async (error, text) => {
+    const api = fakeApi({
+      submitIntake: vi.fn<SurveyApi['submitIntake']>(() =>
+        Promise.resolve({ ok: false as const, error }),
+      ),
+    });
+    const { user } = setup({ api });
+    await walkToSend(user);
+    await click(user, 'ส่งให้วิศวกร');
+    expect(await screen.findByText(text)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /โทร/u })).toHaveAttribute('href', 'tel:0935982979');
+    api.submitIntake.mockImplementation(() => ok(CREATED));
+    await click(user, 'ส่งให้วิศวกร');
+    expect(await screen.findByText('JE-7K3QX')).toBeInTheDocument();
+  });
 
   it('sends the customer to LINE Login when the token has expired', async () => {
     const api = fakeApi({
@@ -363,19 +365,10 @@ describe('the survey', () => {
       ),
     });
     const { liff, user } = setup({ api });
-    await walkToConfirm(user);
-    await click(user, 'ยืนยันและส่ง');
+    await walkToSend(user);
+    await click(user, 'ส่งให้วิศวกร');
     expect(await screen.findByText('กำลังพาไปเข้าสู่ระบบ LINE…')).toBeInTheDocument();
     expect(liff.login).toHaveBeenCalledWith('https://liff.example/?src=richmenu');
-  });
-
-  it('lets the customer jump back from the confirm screen to change an answer', async () => {
-    const { user } = setup();
-    await walkToConfirm(user);
-    await click(user, 'หลังคา');
-    expect(screen.getByRole('heading', { name: 'หลังคาและระบบไฟ' })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: /เมทัลชีท/u })).toBeChecked();
-    await user.click(screen.getByRole('radio', { name: /กระเบื้อง/u }));
   });
 
   it('goes back to the consent screen if the API serves a newer notice than this build', async () => {
@@ -385,8 +378,8 @@ describe('the survey', () => {
       ),
     });
     const { user } = setup({ api });
-    await walkToEstimate(user);
-    await click(user, 'ตรวจสอบข้อมูล');
+    await walkToSend(user);
+    await click(user, 'ส่งให้วิศวกร');
     expect(await screen.findByText(MESSAGES.consentOutdated)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'ประเมินระบบโซล่าเซลล์ฟรี' })).toBeInTheDocument();
   });
@@ -403,8 +396,6 @@ describe('the estimate step', () => {
     await walkToEstimate(user);
     expect(screen.getByText('วิศวกรจะประเมินและตอบกลับใน LINE')).toBeInTheDocument();
     expect(api.estimate).not.toHaveBeenCalled();
-    await click(user, 'ตรวจสอบข้อมูล');
-    await screen.findByRole('heading', { name: 'ตรวจสอบก่อนส่ง' });
     expect(preview()).not.toContain('ราคาเบื้องต้น');
   });
 
@@ -442,12 +433,12 @@ describe('the estimate step', () => {
     await walkToEstimate(user);
     await screen.findByText('5 kW');
     await click(user, /ย้อนกลับ/u);
-    await click(user, 'ถัดไป');
+    await click(user, 'ดูผลประเมิน');
     await screen.findByText('5 kW');
     expect(api.estimate).toHaveBeenCalledTimes(1);
     await click(user, /ย้อนกลับ/u);
-    await user.click(screen.getByRole('radio', { name: /สนใจแบตเตอรี่/u }));
-    await click(user, 'ถัดไป');
+    await user.click(screen.getByRole('checkbox', { name: /แบตเตอรี่/u }));
+    await click(user, 'ดูผลประเมิน');
     await screen.findByText('5 kW');
     expect(api.estimate).toHaveBeenCalledTimes(2);
   });
@@ -479,32 +470,33 @@ describe('the steps', () => {
     await click(user, 'ถัดไป');
     expect(screen.getByText(MESSAGES.locationMissing)).toBeInTheDocument();
     await passLocation(user);
-    await click(user, 'ถัดไป');
+    await click(user, 'ดูผลประเมิน');
     expect(screen.getByText(MESSAGES.roofType)).toBeInTheDocument();
-    expect(screen.getByText(MESSAGES.phase)).toBeInTheDocument();
-    await passRoof(user);
-    await user.click(screen.getByRole('radio', { name: /เลือกค่าไฟเฉลี่ยต่อเดือน/u }));
-    await user.type(screen.getByRole('textbox', { name: 'หรือพิมพ์ค่าไฟตามบิล' }), '12.5');
-    await click(user, 'ถัดไป');
-    expect(screen.getByText(MESSAGES.billNotWhole)).toBeInTheDocument();
+    expect(screen.getByText(MESSAGES.billEmpty)).toBeInTheDocument();
     expect(screen.getByText(MESSAGES.daytimeUse)).toBeInTheDocument();
-    await user.clear(screen.getByRole('textbox', { name: 'หรือพิมพ์ค่าไฟตามบิล' }));
-    await user.type(screen.getByRole('textbox', { name: 'หรือพิมพ์ค่าไฟตามบิล' }), '3000');
-    await user.click(screen.getByRole('radio', { name: /เกือบตลอด/u }));
-    await click(user, 'ถัดไป');
-    await click(user, 'ถัดไป');
-    expect(screen.getByText(MESSAGES.batteryInterest)).toBeInTheDocument();
-    await passHousehold(user);
+    await user.type(screen.getByRole('textbox', { name: 'หรือพิมพ์ค่าไฟตามบิล' }), '12.5');
+    await click(user, 'ดูผลประเมิน');
+    expect(screen.getByText(MESSAGES.billNotWhole)).toBeInTheDocument();
+    await passHome(user, '3000');
     expect(screen.getByRole('heading', { name: 'ประเมินเบื้องต้น' })).toBeInTheDocument();
+  });
+
+  it('counts three steps after the consent screen', async () => {
+    const { user } = setup();
+    await passConsent(user);
+    expect(screen.getByText('ขั้นตอน 1 จาก 3')).toBeInTheDocument();
+    await passLocation(user);
+    await passHome(user);
+    expect(screen.getByText('ขั้นตอน 3 จาก 3')).toBeInTheDocument();
   });
 
   it('keeps answers when going back', async () => {
     const { user } = setup();
     await passConsent(user);
     await passLocation(user);
-    await passRoof(user);
+    await passHome(user);
     await click(user, /ย้อนกลับ/u);
-    expect(screen.getByRole('radio', { name: /ไฟ 1 เฟส/u })).toBeChecked();
+    expect(screen.getByRole('radio', { name: /เมทัลชีท/u })).toBeChecked();
     await click(user, /ย้อนกลับ/u);
     expect(screen.getByText('ปักหมุดแล้ว')).toBeInTheDocument();
     await click(user, /ย้อนกลับ/u);
@@ -532,11 +524,9 @@ describe('the steps', () => {
     await click(user, /ใช้ตำแหน่งปัจจุบัน/u);
     expect(await screen.findByText('ปักหมุดแล้ว')).toBeInTheDocument();
     await click(user, 'ถัดไป');
-    await passRoof(user);
-    await passUsage(user);
-    await passHousehold(user);
-    await click(user, 'ตรวจสอบข้อมูล');
-    await click(user, 'ยืนยันและส่ง');
+    await passHome(user);
+    await screen.findByText('5 kW');
+    await click(user, 'ส่งให้วิศวกร');
     await screen.findByText('JE-7K3QX');
     expect(api.submitIntake.mock.calls[0]?.[0].location).toEqual({ lat: 18.3, lng: 99.5 });
   });
@@ -548,7 +538,7 @@ describe('the steps', () => {
     await user.click(screen.getByRole('textbox', { name: /ฝากถึงวิศวกร/u }));
     await user.paste('ก'.repeat(501));
     expect(screen.getByText('501/500')).toBeInTheDocument();
-    await click(user, 'ตรวจสอบข้อมูล');
+    await click(user, 'ส่งให้วิศวกร');
     expect(screen.getByText(MESSAGES.note)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'ประเมินเบื้องต้น' })).toBeInTheDocument();
   });
