@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { designerUrl } from '../domain/designer.ts';
 import {
   billText,
   formatBaht,
@@ -191,6 +192,17 @@ export function SurveyDetail({
       <section className="card">
         <h2 className="card__title">คำตอบของลูกค้า</h2>
         <Answers detail={detail} />
+        <div className="designer">
+          <a
+            className="btn btn--primary"
+            href={designerUrl(detail)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            เปิดในโปรแกรมออกแบบ
+          </a>
+          <p className="muted">ใช้ได้บนเครื่องที่เปิดโปรแกรมออกแบบไว้</p>
+        </div>
       </section>
 
       <section className="card">

@@ -625,6 +625,21 @@ p {
   font-size: 0.875rem;
 }
 
+.designer {
+  margin-top: 16px;
+}
+
+.designer .btn {
+  text-decoration: none;
+}
+
+/* The design program runs on the office computer, so a phone has nothing to open. */
+@media (hover: none) {
+  .designer {
+    display: none;
+  }
+}
+
 .map-link {
   font-weight: 600;
 }

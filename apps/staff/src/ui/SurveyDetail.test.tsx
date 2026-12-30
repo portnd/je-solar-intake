@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { designerUrl } from '../domain/designer.ts';
 import type { IntakeDetail } from '../domain/staff.ts';
 import { DETAIL, MANAGER, VIEWER } from '../test/fixtures.ts';
 import { fail, fakeApi, ok } from '../test/fakes.ts';
@@ -53,6 +54,9 @@ describe('survey detail', () => {
     ]) {
       expect(within(answers).getByText(text)).toBeInTheDocument();
     }
+    const designer = screen.getByRole('link', { name: 'เปิดในโปรแกรมออกแบบ' });
+    expect(designer).toHaveAttribute('href', designerUrl(DETAIL));
+    expect(designer).toHaveAttribute('rel', 'noopener noreferrer');
     const map = screen.getByRole('link', { name: 'เปิดแผนที่' });
     expect(map).toHaveAttribute('href', 'https://www.google.com/maps?q=18.338188,99.542938');
     expect(map).toHaveAttribute('target', '_blank');
