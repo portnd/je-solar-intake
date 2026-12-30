@@ -59,12 +59,6 @@ describe('validateStep', () => {
     expect(validateStep('home', draft({ usageKind: 'unsure', billBaht: 'junk' }))).toEqual({});
   });
 
-  it('never asks for the extras: planned loads and the battery are optional', () => {
-    expect(validateStep('home', draft({ plannedLoads: [], batteryInterest: 'unsure' }))).toEqual(
-      {},
-    );
-  });
-
   it('checks the note to the engineer on the estimate step', () => {
     expect(validateStep('estimate', draft({ note: 'x'.repeat(501) }))).toEqual({
       note: MESSAGES.note,
@@ -109,7 +103,7 @@ describe('helpers', () => {
     expect(fieldKeyFor('usage.amountSatang')).toBe('billBaht');
     expect(fieldKeyFor('usage.kind')).toBe('usage');
     expect(fieldKeyFor('daytimeUse')).toBe('daytimeUse');
-    expect(fieldKeyFor('plannedLoads.1')).toBe('plannedLoads');
+    expect(fieldKeyFor('plannedLoads.1')).toBeNull();
     expect(fieldKeyFor('batteryInterest')).toBeNull();
     expect(fieldKeyFor('surveySlots.0.date')).toBeNull();
     expect(fieldKeyFor('note')).toBe('note');
@@ -128,7 +122,7 @@ describe('buildEstimateRequest', () => {
     expect(buildEstimateRequest(COMPLETE_DRAFT)).toEqual({
       usage: { kind: 'bill_amount', amountSatang: 250_000 },
       daytimeUse: 'some',
-      plannedLoads: ['ev'],
+      plannedLoads: [],
       batteryInterest: 'unsure',
     });
     expect(buildEstimateRequest(draft({ usageKind: 'unsure' }))?.usage).toEqual({ kind: 'unsure' });
@@ -145,9 +139,9 @@ describe('buildEstimateRequest', () => {
     expect(buildEstimateRequest(draft({ daytimeUse: null }))).toBeNull();
   });
 
-  it('keys requests by content, not load order', () => {
-    const a = buildEstimateRequest(draft({ plannedLoads: ['ev', 'air_conditioner'] }));
-    const b = buildEstimateRequest(draft({ plannedLoads: ['air_conditioner', 'ev'] }));
+  it('keys requests by content', () => {
+    const a = buildEstimateRequest(draft({ billBaht: '2,500' }));
+    const b = buildEstimateRequest(draft({ billBaht: '2500' }));
     const c = buildEstimateRequest(draft({ billBaht: '2600' }));
     if (a === null || b === null || c === null) throw new Error('expected requests');
     expect(estimateRequestKey(a)).toBe(estimateRequestKey(b));

@@ -1,7 +1,7 @@
 # @je-solar/liff
 
 The customer page opened from JE Solar's LINE OA: consent, house pin, the home (roof, bill,
-daytime use, extras), then the preliminary estimate and one tap to send. Design:
+daytime use), then the preliminary estimate and one tap to send. Design:
 [ADR 0001](../../docs/adr/0001-je-solar-site-survey-app.md) §8 and
 [ADR 0002](../../docs/adr/0002-liff-app-static-vite-leaflet.md). API contract:
 [docs/api.md](../../docs/api.md).

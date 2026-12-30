@@ -78,7 +78,7 @@ function Answers({ detail }: { readonly detail: IntakeDetail }): ReactNode {
       <Fact label="ใช้ไฟกลางวัน">{DAYTIME_USE_LABELS[detail.daytimeUse]}</Fact>
       <Fact label="จะเพิ่มอุปกรณ์">
         {detail.plannedLoads.length === 0
-          ? 'ไม่มี'
+          ? 'ไม่ได้ระบุ'
           : detail.plannedLoads.map((load) => PLANNED_LOAD_LABELS[load]).join(', ')}
       </Fact>
       <Fact label="แบตเตอรี่">{BATTERY_LABELS[detail.batteryInterest]}</Fact>

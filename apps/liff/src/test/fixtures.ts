@@ -34,8 +34,6 @@ export const COMPLETE_DRAFT: SurveyDraft = {
   usageKind: 'bill_amount',
   billBaht: '2,500',
   daytimeUse: 'some',
-  plannedLoads: ['ev'],
-  batteryInterest: 'unsure',
   note: '',
 };
 
@@ -45,7 +43,7 @@ export const BODY: IntakeBody = {
   addressNote: 'บ้านหลังที่ 2 ซอยวัด',
   roofType: 'metal_sheet',
   daytimeUse: 'some',
-  plannedLoads: ['ev'],
+  plannedLoads: [],
   batteryInterest: 'unsure',
   phase: 'unsure',
   usage: { kind: 'bill_amount', amountSatang: 250000 },

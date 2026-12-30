@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi, type Mock } from 'vitest';
 import { MESSAGES } from '../domain/draft.ts';
@@ -113,7 +113,6 @@ async function passHome(user: UserEvent, bill: BillAnswer = '2,500'): Promise<vo
     await user.type(box, bill);
   }
   await user.click(screen.getByRole('radio', { name: /บางส่วน/u }));
-  await user.click(screen.getByRole('checkbox', { name: /รถยนต์ไฟฟ้า/u }));
   await click(user, 'ดูผลประเมิน');
 }
 
@@ -143,7 +142,7 @@ describe('the survey', () => {
     expect(api.estimate).toHaveBeenCalledWith({
       usage: { kind: 'bill_amount', amountSatang: 250_000 },
       daytimeUse: 'some',
-      plannedLoads: ['ev'],
+      plannedLoads: [],
       batteryInterest: 'unsure',
     });
     // A visit is arranged later in the chat, so the app offers no booking.
@@ -165,7 +164,7 @@ describe('the survey', () => {
       addressNote: null,
       roofType: 'metal_sheet',
       daytimeUse: 'some',
-      plannedLoads: ['ev'],
+      plannedLoads: [],
       batteryInterest: 'unsure',
       phase: 'unsure',
       usage: { kind: 'bill_amount', amountSatang: 250_000 },
@@ -198,26 +197,42 @@ describe('the survey', () => {
     );
   });
 
-  it('takes the bill from a button, and the box follows it', async () => {
+  it('takes the bill from a range, then the slider within it, and the box follows', async () => {
     const { api, user } = setup();
     await passConsent(user);
     await passLocation(user);
     await user.click(screen.getByRole('radio', { name: /เมทัลชีท/u }));
-    const bills = within(screen.getByRole('group', { name: /ค่าไฟเฉลี่ยต่อเดือน/u }));
+    const ranges = within(screen.getByRole('group', { name: /ค่าไฟเฉลี่ยต่อเดือน/u }));
     const box = screen.getByRole('textbox', { name: 'หรือพิมพ์ยอดตามบิล' });
-    expect(bills.queryByRole('button', { pressed: true })).toBeNull();
-    await user.click(bills.getByRole('button', { name: '1,500' }));
+    expect(ranges.queryByRole('button', { pressed: true })).toBeNull();
+    expect(screen.queryByRole('slider')).toBeNull();
+
+    // The range's middle is already an answer.
+    await user.click(ranges.getByRole('button', { name: '1,500–3,000' }));
+    expect(box).toHaveValue('2,250');
+    const slider = screen.getByRole('slider', { name: 'เลื่อนเพื่อปรับยอด' });
+    expect(slider).toHaveAttribute('aria-valuetext', '2,250 บาทต่อเดือน');
+
+    // The shared end stays in the range the customer is sliding in.
+    fireEvent.change(slider, { target: { value: '1500' } });
     expect(box).toHaveValue('1,500');
-    expect(bills.getByRole('button', { pressed: true })).toHaveTextContent('1,500');
-    // An amount that is not on a button is typed, and no button stays marked.
+    expect(ranges.getByRole('button', { pressed: true })).toHaveTextContent('1,500–3,000');
+
+    // Tapping the marked range again keeps the adjusted amount.
+    await user.click(ranges.getByRole('button', { name: '1,500–3,000' }));
+    expect(box).toHaveValue('1,500');
+
+    // A typed amount moves the picker, even past its last stop.
     await user.clear(box);
-    await user.type(box, '45000');
-    expect(bills.queryByRole('button', { pressed: true })).toBeNull();
+    expect(screen.queryByRole('slider')).toBeNull();
+    await user.type(box, '65000');
+    expect(ranges.getByRole('button', { pressed: true })).toHaveTextContent('20,000 ขึ้นไป');
+    expect(screen.getByRole('slider')).toHaveValue('50000');
     await user.click(screen.getByRole('radio', { name: /บางส่วน/u }));
     await click(user, 'ดูผลประเมิน');
     await waitFor(() => {
       expect(api.estimate).toHaveBeenCalledWith(
-        expect.objectContaining({ usage: { kind: 'bill_amount', amountSatang: 4_500_000 } }),
+        expect.objectContaining({ usage: { kind: 'bill_amount', amountSatang: 6_500_000 } }),
       );
     });
   });
@@ -228,10 +243,10 @@ describe('the survey', () => {
     await passLocation(user);
     await click(user, 'ส่งรูปบิลแทน');
     expect(screen.getByText(/ไม่ถูกเก็บในระบบนี้/u)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '1,500' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '1,500–3,000' })).toBeNull();
     // Changing their mind brings the amounts back.
     await click(user, 'เลือกค่าไฟเอง');
-    expect(screen.getByRole('button', { name: '1,500' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '1,500–3,000' })).toBeInTheDocument();
     await passHome(user, PHOTO);
     expect(preview()).toContain('ค่าไฟต่อเดือน: จะส่งรูปบิลค่าไฟในแชตนี้');
     expect(api.estimate).toHaveBeenCalledWith(
@@ -471,7 +486,7 @@ describe('the estimate step', () => {
     await screen.findByText('5 kW');
     expect(api.estimate).toHaveBeenCalledTimes(1);
     await click(user, /ย้อนกลับ/u);
-    await user.click(screen.getByRole('checkbox', { name: /แบตเตอรี่/u }));
+    await user.click(screen.getByRole('radio', { name: /เกือบตลอด/u }));
     await click(user, 'ดูผลประเมิน');
     await screen.findByText('5 kW');
     expect(api.estimate).toHaveBeenCalledTimes(2);

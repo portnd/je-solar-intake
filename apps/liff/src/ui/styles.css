@@ -533,10 +533,6 @@ a {
   background: var(--white);
 }
 
-.choice--check .choice__mark {
-  border-radius: 6px;
-}
-
 .choice input:checked + .choice__body {
   border-color: var(--navy-700);
   background: var(--navy-50);
@@ -660,13 +656,13 @@ a {
   color: var(--muted);
 }
 
-.bill__choices {
+.bill__ranges {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 8px;
 }
 
-.bill__choice {
+.bill__range {
   min-height: 48px;
   border: 1.5px solid var(--line);
   border-radius: var(--radius);
@@ -677,15 +673,92 @@ a {
   font-variant-numeric: tabular-nums;
 }
 
-.bill__choice[aria-pressed='true'] {
+.bill__range[aria-pressed='true'] {
   border-color: var(--navy-800);
   background: var(--navy-800);
   color: var(--white);
 }
 
-.bill__choice:focus-visible {
+.bill__range:focus-visible,
+.bill__slider:focus-visible {
   outline: none;
   box-shadow: var(--focus);
+}
+
+/* Inset, so the thumb stays clear of the screen's edge even at either end. */
+.bill__adjust {
+  margin-top: 12px;
+  padding: 14px 24px 12px;
+  border-radius: var(--radius);
+  background: var(--navy-50);
+  text-align: center;
+}
+
+.bill__adjust label {
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+.bill__readout {
+  margin: 0;
+  color: var(--navy-900);
+  font-weight: 600;
+}
+
+.bill__amount {
+  font-size: 2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.bill__slider {
+  width: 100%;
+  height: 48px;
+  margin: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+}
+
+.bill__slider::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--amber-500);
+}
+
+.bill__slider::-moz-range-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--amber-500);
+}
+
+.bill__slider::-webkit-slider-thumb {
+  width: 32px;
+  height: 32px;
+  margin-top: -12px;
+  border: 4px solid var(--white);
+  border-radius: 50%;
+  background: var(--navy-800);
+  box-shadow: var(--shadow);
+  appearance: none;
+}
+
+.bill__slider::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border: 4px solid var(--white);
+  border-radius: 50%;
+  background: var(--navy-800);
+  box-shadow: var(--shadow);
+}
+
+.bill__scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.875rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .bill__photo-hint {
