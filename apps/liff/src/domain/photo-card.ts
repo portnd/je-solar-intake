@@ -14,6 +14,8 @@ export const PHOTO_SAFETY = 'เพื่อความปลอดภัย �
 
 export interface PhotoCard {
   readonly title: string;
+  /** Why the photos help. */
+  readonly reason: string;
   readonly photos: readonly string[];
   readonly safety: string;
   readonly later: string;
@@ -32,7 +34,8 @@ export function cameraLabel(billPhoto: boolean): string {
 
 export function buildPhotoCard(billPhoto: boolean): PhotoCard {
   return {
-    title: billPhoto ? 'รูปบิลและตู้ไฟสำหรับวิศวกร' : 'รูปตู้ไฟสำหรับวิศวกร',
+    title: billPhoto ? 'ส่งรูปบิลและตู้ไฟให้วิศวกร' : 'ส่งรูปตู้ไฟให้วิศวกร',
+    reason: 'เพื่อให้ประเมินราคาได้ใกล้เคียงยิ่งขึ้น',
     photos: photosFor(billPhoto).map((photo) => PHOTO_LABELS[photo]),
     safety: PHOTO_SAFETY,
     later: 'หากยังไม่สะดวก กลับมากดภายหลังได้',
