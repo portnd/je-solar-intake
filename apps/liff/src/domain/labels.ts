@@ -53,7 +53,7 @@ export const PHOTOS = ['bill', 'board_close', 'board_wide'] as const;
 export type Photo = (typeof PHOTOS)[number];
 
 export const PHOTO_LABELS: Readonly<Record<Photo, string>> = {
-  bill: 'บิลค่าไฟเดือนล่าสุด',
-  board_close: 'ตู้ไฟ ถ่ายใกล้ ๆ',
-  board_wide: 'ตู้ไฟ ถอยออกมาให้เห็นผนังรอบ ๆ',
+  bill: 'บิลค่าไฟใบล่าสุด',
+  board_close: 'ถ่ายตู้ไฟใกล้ๆ',
+  board_wide: 'ถอยออกมาหน่อย ให้เห็นว่าตู้อยู่ตรงไหน',
 };

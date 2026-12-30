@@ -35,9 +35,9 @@ describe('buildChatSummary', () => {
         '',
         'ราคาเบื้องต้นที่แสดง: ระบบ 5 kW (9 แผง) 120,000–140,000 บาท',
         '',
-        'รูปที่ช่วยให้ประเมินแม่นขึ้น (ส่งในแชตนี้ ถ้าสะดวก)',
-        '- ตู้ไฟ ถ่ายใกล้ ๆ',
-        '- ตู้ไฟ ถอยออกมาให้เห็นผนังรอบ ๆ',
+        'รูปที่จะส่งเพิ่ม (ถ้าสะดวก)',
+        '- ถ่ายตู้ไฟใกล้ๆ',
+        '- ถอยออกมาหน่อย ให้เห็นว่าตู้อยู่ตรงไหน',
         '',
         'รอวิศวกรตอบกลับในแชตนี้',
       ].join('\n'),
@@ -75,8 +75,8 @@ describe('buildChatSummary', () => {
       estimate: { kind: 'unavailable', reason: 'no_usage' },
     });
     expect(photo).toContain('ค่าไฟต่อเดือน: จะส่งรูปบิลค่าไฟในแชตนี้');
-    expect(photo).toContain('- บิลค่าไฟเดือนล่าสุด');
-    expect(text).not.toContain('- บิลค่าไฟเดือนล่าสุด');
+    expect(photo).toContain('- บิลค่าไฟใบล่าสุด');
+    expect(text).not.toContain('- บิลค่าไฟใบล่าสุด');
     // No visit is booked from the app, so the message never talks about one.
     expect(text).not.toContain('นัดสำรวจ');
     expect(text).toContain('แผนเพิ่มอุปกรณ์: ไม่มี');

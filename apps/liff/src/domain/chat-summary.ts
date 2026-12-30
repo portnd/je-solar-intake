@@ -95,7 +95,7 @@ function compose(input: ChatSummaryInput, addressNote: string | null, note: stri
   // Stays in the chat, so the customer still knows what to photograph after the app closes.
   lines.push(
     '',
-    'รูปที่ช่วยให้ประเมินแม่นขึ้น (ส่งในแชตนี้ ถ้าสะดวก)',
+    'รูปที่จะส่งเพิ่ม (ถ้าสะดวก)',
     ...PHOTOS.filter((photo) => photo !== 'bill' || body.usage.kind === 'bill_photo').map(
       (photo) => `- ${PHOTO_LABELS[photo]}`,
     ),
