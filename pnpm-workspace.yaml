@@ -31,7 +31,7 @@ overrides:
   archiver-utils>glob: 14.0.6
   # GHSA-ghv9-86vm-4v8m (dev only, via ESLint and Stryker's execa).
   cross-spawn: 7.1.2
-  # GHSA-g3hv-75wg-m249: Stryker pins minimatch ~10.2.4; 11.0.10 keeps the API Stryker uses.
-  '@stryker-mutator/core>minimatch': 11.0.10
+  # GHSA-g3hv-75wg-m249 + GHSA-p9q2-3w37-w9wr: Stryker pins minimatch ~10.2.4; 11.0.28 keeps the API Stryker uses.
+  '@stryker-mutator/core>minimatch': 11.0.28
   # GHSA-4mjr-xmp4-gh2g and related: typed-rest-client (Stryker's unused dashboard reporter).
   typed-rest-client>qs: 6.16.2
