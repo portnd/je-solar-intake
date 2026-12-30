@@ -1,10 +1,9 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
-  BILL_SLIDER,
+  BILL_CHOICES,
   MAX_BILL_BAHT,
-  billFromSlider,
-  billSliderPosition,
+  formatBillBaht,
   formatBaht,
   formatBahtRange,
   formatKw,
@@ -78,18 +77,12 @@ describe('formatting', () => {
   });
 });
 
-describe('the bill slider', () => {
-  it('sits at the typed bill, clamped to its range, or at the start when nothing is valid', () => {
-    expect(billSliderPosition('')).toBe(BILL_SLIDER.start);
-    expect(billSliderPosition('12.5')).toBe(BILL_SLIDER.start);
-    expect(billSliderPosition('3,700')).toBe(3_700);
-    expect(billSliderPosition('80')).toBe(BILL_SLIDER.min);
-    expect(billSliderPosition('45000')).toBe(BILL_SLIDER.max);
-  });
-
-  it('writes whole baht with separators that the parser reads back', () => {
-    expect(billFromSlider(12_300)).toBe('12,300');
-    expect(billFromSlider(500)).toBe('500');
-    expect(parseBillBaht(billFromSlider(12_300))).toEqual({ ok: true, satang: 1_230_000 });
+describe('the bill buttons', () => {
+  it('rise in order and each reads back as the same amount', () => {
+    expect([...BILL_CHOICES].sort((a, b) => a - b)).toEqual([...BILL_CHOICES]);
+    for (const baht of BILL_CHOICES) {
+      expect(parseBillBaht(formatBillBaht(baht))).toEqual({ ok: true, satang: baht * 100 });
+    }
+    expect(formatBillBaht(10_000)).toBe('10,000');
   });
 });

@@ -12,12 +12,7 @@ import {
   ROOF_HINTS,
   ROOF_LABELS,
 } from '../../domain/labels.ts';
-import {
-  BILL_SLIDER,
-  billFromSlider,
-  billSliderPosition,
-  parseBillBaht,
-} from '../../domain/money.ts';
+import { BILL_CHOICES, formatBillBaht, parseBillBaht } from '../../domain/money.ts';
 import {
   CheckGroup,
   ChoiceGroup,
@@ -112,45 +107,27 @@ export function HomeStep({
       />
       {draft.usageKind === 'bill_amount' ? (
         <div className="field bill">
-          <label className="field__label" htmlFor={`${id}-slider`}>
-            ค่าไฟเฉลี่ยต่อเดือน
-          </label>
-          <p className="bill__readout" aria-hidden="true">
-            {chosen === null ? (
-              <span className="bill__prompt">เลื่อนแถบเพื่อเลือก</span>
-            ) : (
-              <>
-                <span className="bill__amount">{chosen.toLocaleString('en-US')}</span> บาท/เดือน
-              </>
-            )}
+          <p className="field__label" id={`${id}-bill-label`}>
+            ค่าไฟเฉลี่ยต่อเดือน (บาท)
           </p>
-          <input
-            id={`${id}-slider`}
-            className="bill__slider"
-            type="range"
-            min={BILL_SLIDER.min}
-            max={BILL_SLIDER.max}
-            step={BILL_SLIDER.step}
-            value={billSliderPosition(draft.billBaht)}
-            aria-valuetext={
-              chosen === null ? 'ยังไม่ได้เลือก' : `${chosen.toLocaleString('en-US')} บาทต่อเดือน`
-            }
-            onChange={(event) => {
-              update({ billBaht: billFromSlider(Number(event.target.value)) });
-            }}
-            // Tapping the thumb where it rests fires no change event, yet the customer has chosen.
-            onClick={(event) => {
-              if (chosen === null) {
-                update({ billBaht: billFromSlider(Number(event.currentTarget.value)) });
-              }
-            }}
-          />
-          <div className="bill__scale" aria-hidden="true">
-            <span>{BILL_SLIDER.min.toLocaleString('en-US')}</span>
-            <span>{BILL_SLIDER.max.toLocaleString('en-US')}+</span>
+          <p className="group__hint">เลือกยอดที่ใกล้เคียงที่สุด</p>
+          <div className="bill__choices" role="group" aria-labelledby={`${id}-bill-label`}>
+            {BILL_CHOICES.map((baht) => (
+              <button
+                key={baht}
+                type="button"
+                className="bill__choice"
+                aria-pressed={chosen === baht}
+                onClick={() => {
+                  update({ billBaht: formatBillBaht(baht) });
+                }}
+              >
+                {formatBillBaht(baht)}
+              </button>
+            ))}
           </div>
           <label className="field__label field__label--minor" htmlFor={`${id}-bill`}>
-            หรือพิมพ์ค่าไฟตามบิล
+            หรือพิมพ์ยอดตามบิล
           </label>
           <div className="input-affix">
             <input

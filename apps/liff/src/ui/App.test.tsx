@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi, type Mock } from 'vitest';
 import { MESSAGES } from '../domain/draft.ts';
@@ -107,7 +107,7 @@ async function passHome(user: UserEvent, bill: BillAnswer = '2,500'): Promise<vo
   } else if (bill === PHOTO) {
     await click(user, 'ส่งรูปบิลแทน');
   } else {
-    const box = screen.getByRole('textbox', { name: 'หรือพิมพ์ค่าไฟตามบิล' });
+    const box = screen.getByRole('textbox', { name: 'หรือพิมพ์ยอดตามบิล' });
     await user.clear(box);
     await user.type(box, bill);
   }
@@ -194,22 +194,21 @@ describe('the survey', () => {
     );
   });
 
-  it('takes the bill from the slider, and the box follows it', async () => {
+  it('takes the bill from a button, and the box follows it', async () => {
     const { api, user } = setup();
     await passConsent(user);
     await passLocation(user);
     await user.click(screen.getByRole('radio', { name: /เมทัลชีท/u }));
-    const slider = screen.getByRole('slider', { name: 'ค่าไฟเฉลี่ยต่อเดือน' });
-    expect(slider).toHaveAttribute('aria-valuetext', 'ยังไม่ได้เลือก');
-    expect(screen.getByText('เลื่อนแถบเพื่อเลือก')).toBeInTheDocument();
-    fireEvent.change(slider, { target: { value: '3700' } });
-    expect(screen.getByRole('textbox', { name: 'หรือพิมพ์ค่าไฟตามบิล' })).toHaveValue('3,700');
-    expect(slider).toHaveAttribute('aria-valuetext', '3,700 บาทต่อเดือน');
-    // A bill above the slider's range is typed; the slider rests at its end.
-    await user.clear(screen.getByRole('textbox', { name: 'หรือพิมพ์ค่าไฟตามบิล' }));
-    await user.type(screen.getByRole('textbox', { name: 'หรือพิมพ์ค่าไฟตามบิล' }), '45000');
-    expect(slider).toHaveValue('20000');
-    expect(slider).toHaveAttribute('aria-valuetext', '45,000 บาทต่อเดือน');
+    const bills = within(screen.getByRole('group', { name: /ค่าไฟเฉลี่ยต่อเดือน/u }));
+    const box = screen.getByRole('textbox', { name: 'หรือพิมพ์ยอดตามบิล' });
+    expect(bills.queryByRole('button', { pressed: true })).toBeNull();
+    await user.click(bills.getByRole('button', { name: '1,500' }));
+    expect(box).toHaveValue('1,500');
+    expect(bills.getByRole('button', { pressed: true })).toHaveTextContent('1,500');
+    // An amount that is not on a button is typed, and no button stays marked.
+    await user.clear(box);
+    await user.type(box, '45000');
+    expect(bills.queryByRole('button', { pressed: true })).toBeNull();
     await user.click(screen.getByRole('radio', { name: /บางส่วน/u }));
     await click(user, 'ดูผลประเมิน');
     await waitFor(() => {
@@ -219,26 +218,16 @@ describe('the survey', () => {
     });
   });
 
-  it('takes the resting amount when the customer taps the slider without moving it', async () => {
-    const { user } = setup();
-    await passConsent(user);
-    await passLocation(user);
-    const slider = screen.getByRole<HTMLInputElement>('slider', { name: 'ค่าไฟเฉลี่ยต่อเดือน' });
-    const resting = Number(slider.value).toLocaleString('en-US');
-    await user.click(slider);
-    expect(slider).toHaveAttribute('aria-valuetext', `${resting} บาทต่อเดือน`);
-  });
-
   it('lets the customer send the bill photo in the chat instead, and shows it among the photos', async () => {
     const { api, liff, user } = setup();
     await passConsent(user);
     await passLocation(user);
     await click(user, 'ส่งรูปบิลแทน');
     expect(screen.getByText(/ไม่ถูกเก็บในระบบนี้/u)).toBeInTheDocument();
-    expect(screen.queryByRole('slider')).toBeNull();
-    // Changing their mind brings the slider back.
+    expect(screen.queryByRole('button', { name: '1,500' })).toBeNull();
+    // Changing their mind brings the amounts back.
     await click(user, 'เลือกค่าไฟเอง');
-    expect(screen.getByRole('slider')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '1,500' })).toBeInTheDocument();
     await passHome(user, PHOTO);
     expect(preview()).toContain('ค่าไฟต่อเดือน: จะส่งรูปบิลค่าไฟในแชตนี้');
     expect(api.estimate).toHaveBeenCalledWith(
@@ -474,7 +463,7 @@ describe('the steps', () => {
     expect(screen.getByText(MESSAGES.roofType)).toBeInTheDocument();
     expect(screen.getByText(MESSAGES.billEmpty)).toBeInTheDocument();
     expect(screen.getByText(MESSAGES.daytimeUse)).toBeInTheDocument();
-    await user.type(screen.getByRole('textbox', { name: 'หรือพิมพ์ค่าไฟตามบิล' }), '12.5');
+    await user.type(screen.getByRole('textbox', { name: 'หรือพิมพ์ยอดตามบิล' }), '12.5');
     await click(user, 'ดูผลประเมิน');
     expect(screen.getByText(MESSAGES.billNotWhole)).toBeInTheDocument();
     await passHome(user, '3000');
