@@ -96,7 +96,7 @@ export function HomeStep({
       brandName={config.business.name}
       progress={progress}
       title="บ้านและค่าไฟ"
-      lead="ข้อไหนไม่แน่ใจ เลือกไม่แน่ใจได้เลย"
+      lead="ตอบโดยประมาณได้ วิศวกรจะตรวจสอบให้อีกครั้ง"
       footer={<StepActions onBack={back} onNext={next} nextLabel="ดูผลประเมิน" />}
     >
       <ChoiceGroup
@@ -198,8 +198,8 @@ export function HomeStep({
           <p className="field__label">ค่าไฟเฉลี่ยต่อเดือน</p>
           <p className="bill__photo-hint" role="status">
             {draft.usageKind === 'bill_photo'
-              ? 'ส่งรูปบิลในแชตหลังกดส่ง รูปจะอยู่ในแชตเท่านั้น ไม่ถูกเก็บในระบบนี้'
-              : 'ไม่เป็นไร วิศวกรจะถามเพิ่มในแชต'}
+              ? 'กรุณาส่งรูปบิลในแชตหลังส่งแบบสำรวจ รูปจะอยู่ในแชตเท่านั้น ไม่ถูกเก็บในระบบนี้'
+              : 'ประเมินต่อได้ วิศวกรจะสอบถามเพิ่มเติมในแชต'}
           </p>
           <button
             type="button"
@@ -213,7 +213,7 @@ export function HomeStep({
         </div>
       )}
       <ChoiceGroup
-        legend="กลางวันมีคนอยู่บ้านแค่ไหน"
+        legend="ช่วงกลางวันมีคนอยู่บ้านมากน้อยเพียงใด"
         name="daytimeUse"
         choices={DAYTIME_CHOICES}
         value={draft.daytimeUse}
@@ -223,8 +223,8 @@ export function HomeStep({
         }}
       />
       <CheckGroup
-        legend="สนใจหรือมีแผนเพิ่มอะไรไหม"
-        hint="ถ้าไม่มี ข้ามได้เลย"
+        legend="อุปกรณ์ที่สนใจหรือมีแผนเพิ่ม"
+        hint="เลือกได้มากกว่า 1 ข้อ หากไม่มีข้ามได้"
         choices={EXTRA_CHOICES}
         values={extras}
         onChange={(values) => {

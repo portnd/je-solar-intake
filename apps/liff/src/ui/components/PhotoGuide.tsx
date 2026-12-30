@@ -108,13 +108,11 @@ export function PhotoGuide({
   return (
     <section className="photos" aria-labelledby="photos-title">
       <h2 className="photos__title" id="photos-title">
-        {billPhoto ? 'ขอดูรูปบิลกับตู้ไฟหน่อย' : 'ขอดูรูปตู้ไฟหน่อย'}
+        {billPhoto ? 'รบกวนขอรูปบิลและตู้ไฟเพิ่มเติม' : 'รบกวนขอรูปตู้ไฟเพิ่มเติม'}
       </h2>
       <p className="photos__lead">
-        {inClient
-          ? 'ส่งมาในแชตนี้ วิศวกรจะได้คิดราคาได้ใกล้เคียงขึ้น'
-          : `ส่งมาในแชต LINE ของ ${brandName} วิศวกรจะได้คิดราคาได้ใกล้เคียงขึ้น`}{' '}
-        ถ้ายังไม่ว่าง ค่อยส่งทีหลังก็ได้
+        เพื่อให้วิศวกรประเมินราคาได้ใกล้เคียงยิ่งขึ้น หากยังไม่สะดวก{' '}
+        {inClient ? 'ส่งในแชตนี้ภายหลังได้' : `ส่งในแชต LINE ของ ${brandName} ภายหลังได้`}
       </p>
       <ul className="photos__list">
         {photos.map((photo) => (
@@ -127,7 +125,7 @@ export function PhotoGuide({
           </li>
         ))}
       </ul>
-      <p className="photos__safety">ถ่ายแบบที่เห็นอยู่ได้เลย ไม่ต้องแกะฝาตู้</p>
+      <p className="photos__safety">เพื่อความปลอดภัย กรุณาอย่าไขหรือถอดฝาตู้ไฟ</p>
     </section>
   );
 }

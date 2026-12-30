@@ -246,8 +246,8 @@ describe('the survey', () => {
     );
 
     await click(user, 'ส่งให้วิศวกร');
-    expect(await screen.findByText('บิลค่าไฟใบล่าสุด')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'ขอดูรูปบิลกับตู้ไฟหน่อย' })).toBeInTheDocument();
+    expect(await screen.findByText('บิลค่าไฟเดือนล่าสุด')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'รบกวนขอรูปบิลและตู้ไฟเพิ่มเติม' })).toBeInTheDocument();
     expect(api.submitIntake).toHaveBeenCalledWith(
       expect.objectContaining({ usage: { kind: 'bill_photo' } }),
     );
@@ -259,13 +259,13 @@ describe('the survey', () => {
     const { user } = setup();
     await walkToSend(user);
     await click(user, 'ส่งให้วิศวกร');
-    expect(await screen.findByText('ถ่ายตู้ไฟใกล้ๆ')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'ขอดูรูปตู้ไฟหน่อย' })).toBeInTheDocument();
-    expect(screen.getByText('ถอยออกมาหน่อย ให้เห็นว่าตู้อยู่ตรงไหน')).toBeInTheDocument();
-    expect(screen.getByText(/ไม่ต้องแกะฝาตู้/u)).toBeInTheDocument();
-    expect(screen.getByText(/ค่อยส่งทีหลังก็ได้/u)).toBeInTheDocument();
+    expect(await screen.findByText('ตู้ไฟระยะใกล้')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'รบกวนขอรูปตู้ไฟเพิ่มเติม' })).toBeInTheDocument();
+    expect(screen.getByText('ตู้ไฟระยะไกล ให้เห็นบริเวณรอบตู้')).toBeInTheDocument();
+    expect(screen.getByText(/กรุณาอย่าไขหรือถอดฝาตู้ไฟ/u)).toBeInTheDocument();
+    expect(screen.getByText(/ส่งในแชตนี้ภายหลังได้/u)).toBeInTheDocument();
     // The bill was given as an amount, so it is not asked for again.
-    expect(screen.queryByText('บิลค่าไฟใบล่าสุด')).toBeNull();
+    expect(screen.queryByText('บิลค่าไฟเดือนล่าสุด')).toBeNull();
   });
 
   it('never sends twice, however often the button is tapped', async () => {

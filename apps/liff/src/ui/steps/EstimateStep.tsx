@@ -128,7 +128,7 @@ export function EstimateStep({
     body = (
       <Notice tone="error" title={text.title}>
         <p>{text.message}</p>
-        <p>ข้ามไปก่อนก็ได้ วิศวกรจะแจ้งราคาในแชต</p>
+        <p>หรือส่งข้อมูลต่อได้ วิศวกรจะแจ้งราคาในแชต</p>
         <div className="notice__actions">
           <Button variant="secondary" onClick={retry}>
             ลองอีกครั้ง
@@ -149,7 +149,7 @@ export function EstimateStep({
       brandName={config.business.name}
       progress={progress}
       title="ประเมินเบื้องต้น"
-      lead="ตรวจดูแล้วกดส่งได้เลย"
+      lead="กรุณาตรวจสอบข้อมูลก่อนส่งให้วิศวกร"
       footer={
         <StepActions
           onBack={back}

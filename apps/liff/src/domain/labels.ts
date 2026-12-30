@@ -22,7 +22,7 @@ export const ROOF_HINTS: Readonly<Record<RoofType, string>> = {
   tile: 'ซีเมนต์หรือดินเผา',
   metal_sheet: 'แผ่นเหล็กลอนยาว',
   concrete_deck: 'หลังคาเรียบ',
-  unsure: 'วิศวกรจะดูให้',
+  unsure: 'วิศวกรจะตรวจสอบให้',
 };
 
 export const PHASE_LABELS: Readonly<Record<ElectricalPhase, string>> = {
@@ -53,7 +53,7 @@ export const PHOTOS = ['bill', 'board_close', 'board_wide'] as const;
 export type Photo = (typeof PHOTOS)[number];
 
 export const PHOTO_LABELS: Readonly<Record<Photo, string>> = {
-  bill: 'บิลค่าไฟใบล่าสุด',
-  board_close: 'ถ่ายตู้ไฟใกล้ๆ',
-  board_wide: 'ถอยออกมาหน่อย ให้เห็นว่าตู้อยู่ตรงไหน',
+  bill: 'บิลค่าไฟเดือนล่าสุด',
+  board_close: 'ตู้ไฟระยะใกล้',
+  board_wide: 'ตู้ไฟระยะไกล ให้เห็นบริเวณรอบตู้',
 };
