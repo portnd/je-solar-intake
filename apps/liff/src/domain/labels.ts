@@ -19,10 +19,10 @@ export const ROOF_LABELS: Readonly<Record<RoofType, string>> = {
 };
 
 export const ROOF_HINTS: Readonly<Record<RoofType, string>> = {
-  tile: 'หลังคาลอนกระเบื้องซีเมนต์หรือดินเผา',
-  metal_sheet: 'แผ่นเหล็กรีดลอน มักพบในบ้านใหม่และโกดัง',
-  concrete_deck: 'หลังคาเรียบ เดินขึ้นไปได้',
-  unsure: 'วิศวกรจะดูจากภาพดาวเทียมให้',
+  tile: 'ซีเมนต์หรือดินเผา',
+  metal_sheet: 'แผ่นเหล็กลอนยาว',
+  concrete_deck: 'หลังคาเรียบ',
+  unsure: 'วิศวกรจะดูให้',
 };
 
 export const PHASE_LABELS: Readonly<Record<ElectricalPhase, string>> = {
@@ -46,4 +46,14 @@ export const BATTERY_LABELS: Readonly<Record<BatteryInterest, string>> = {
   yes: 'สนใจแบตเตอรี่',
   no: 'ไม่สนใจ',
   unsure: 'ไม่แน่ใจ',
+};
+
+/** Photos the customer may send in the chat; the server stores none (ADR 0001 §6). */
+export const PHOTOS = ['bill', 'board_close', 'board_wide'] as const;
+export type Photo = (typeof PHOTOS)[number];
+
+export const PHOTO_LABELS: Readonly<Record<Photo, string>> = {
+  bill: 'บิลค่าไฟเดือนล่าสุด',
+  board_close: 'ตู้ไฟ ถ่ายใกล้ ๆ',
+  board_wide: 'ตู้ไฟ ถอยออกมาให้เห็นผนังรอบ ๆ',
 };

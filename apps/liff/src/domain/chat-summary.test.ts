@@ -25,19 +25,33 @@ describe('buildChatSummary', () => {
         'ตำแหน่งบ้าน: https://maps.google.com/?q=18.338188,99.542938',
         'รายละเอียดที่อยู่: บ้านหลังที่ 2 ซอยวัด',
         'หลังคา: เมทัลชีท',
-        'ระบบไฟ: ไฟ 1 เฟส',
+        'ระบบไฟ: รอดูจากรูปตู้ไฟ',
         'ค่าไฟต่อเดือน: ประมาณ 2,500 บาท',
         'การใช้ไฟกลางวัน: กลางวันมีคนอยู่บ้านบางส่วน',
         'แผนเพิ่มอุปกรณ์: รถยนต์ไฟฟ้า EV',
-        'แบตเตอรี่: ไม่แน่ใจ',
+        'แบตเตอรี่: ยังไม่ได้เลือก',
         '',
         'หมายเหตุ: โทรก่อน',
         '',
         'ราคาเบื้องต้นที่แสดง: ระบบ 5 kW (9 แผง) 120,000–140,000 บาท',
         '',
+        'รูปที่ช่วยให้ประเมินแม่นขึ้น (ส่งในแชตนี้ ถ้าสะดวก)',
+        '- ตู้ไฟ ถ่ายใกล้ ๆ',
+        '- ตู้ไฟ ถอยออกมาให้เห็นผนังรอบ ๆ',
+        '',
         'รอวิศวกรตอบกลับในแชตนี้',
       ].join('\n'),
     );
+  });
+
+  it('names the phase and the battery when they are known', () => {
+    const text = buildChatSummary({
+      referenceCode: 'JE-7K3QX',
+      body: body({ phase: 'three', batteryInterest: 'yes' }),
+      estimate: null,
+    });
+    expect(text).toContain('ระบบไฟ: ไฟ 3 เฟส');
+    expect(text).toContain('แบตเตอรี่: สนใจแบตเตอรี่');
   });
 
   it('shows a placeholder for the code on the preview', () => {
@@ -61,6 +75,8 @@ describe('buildChatSummary', () => {
       estimate: { kind: 'unavailable', reason: 'no_usage' },
     });
     expect(photo).toContain('ค่าไฟต่อเดือน: จะส่งรูปบิลค่าไฟในแชตนี้');
+    expect(photo).toContain('- บิลค่าไฟเดือนล่าสุด');
+    expect(text).not.toContain('- บิลค่าไฟเดือนล่าสุด');
     // No visit is booked from the app, so the message never talks about one.
     expect(text).not.toContain('นัดสำรวจ');
     expect(text).toContain('แผนเพิ่มอุปกรณ์: ไม่มี');

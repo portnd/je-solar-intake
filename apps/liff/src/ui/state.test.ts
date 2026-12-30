@@ -18,32 +18,23 @@ describe('wizardReducer', () => {
 
   it('stays on the last step when asked for more', () => {
     expect(
-      wizardReducer(at({ step: 'confirm', draft: COMPLETE_DRAFT }), { type: 'next' }).step,
-    ).toBe('confirm');
+      wizardReducer(at({ step: 'estimate', draft: COMPLETE_DRAFT }), { type: 'next' }).step,
+    ).toBe('estimate');
   });
 
   it('goes back, never before the first step', () => {
-    expect(wizardReducer(at({ step: 'roof' }), { type: 'back' }).step).toBe('location');
+    expect(wizardReducer(at({ step: 'home' }), { type: 'back' }).step).toBe('location');
     expect(wizardReducer(INITIAL_STATE, { type: 'back' }).step).toBe('consent');
   });
 
   it('clears the message of a field the customer changes', () => {
-    const state = at({ errors: { roofType: 'x', phase: 'y' } });
+    const state = at({ errors: { roofType: 'x', daytimeUse: 'y' } });
     expect(wizardReducer(state, { type: 'update', patch: { roofType: 'tile' } }).errors).toEqual({
-      phase: 'y',
+      daytimeUse: 'y',
     });
     const usage = at({ errors: { usage: 'u', billBaht: 'b', daytimeUse: 'd' } });
     expect(wizardReducer(usage, { type: 'update', patch: { usageKind: 'unsure' } }).errors).toEqual(
       { daytimeUse: 'd' },
-    );
-  });
-
-  it('jumps back to an earlier step but never ahead', () => {
-    expect(wizardReducer(at({ step: 'confirm' }), { type: 'goto', step: 'roof' }).step).toBe(
-      'roof',
-    );
-    expect(wizardReducer(at({ step: 'roof' }), { type: 'goto', step: 'confirm' }).step).toBe(
-      'roof',
     );
   });
 
@@ -52,22 +43,21 @@ describe('wizardReducer', () => {
       { status: 'pending' as const },
       { status: 'done' as const, created, chatText: 't', delivery: 'sent' as const },
     ]) {
-      const state = at({ step: 'confirm', draft: COMPLETE_DRAFT, submission });
+      const state = at({ step: 'estimate', draft: COMPLETE_DRAFT, submission });
       expect(wizardReducer(state, { type: 'update', patch: { note: 'late' } })).toBe(state);
       expect(wizardReducer(state, { type: 'back' })).toBe(state);
-      expect(wizardReducer(state, { type: 'goto', step: 'roof' })).toBe(state);
     }
   });
 
   it('sends a rejected field back to its step with its message', () => {
-    const state = wizardReducer(at({ step: 'confirm', submission: { status: 'pending' } }), {
+    const state = wizardReducer(at({ step: 'estimate', submission: { status: 'pending' } }), {
       type: 'reject',
       field: 'billBaht',
-      step: 'usage',
+      step: 'home',
       message: 'm',
     });
     expect(state).toMatchObject({
-      step: 'usage',
+      step: 'home',
       errors: { billBaht: 'm' },
       submission: { status: 'idle' },
     });

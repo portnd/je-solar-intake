@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { formatBahtRange, formatKw, formatPayback } from '../../domain/money.ts';
 import type { SurveyConfig } from '../../domain/survey.ts';
 import { failureText } from '../messages.ts';
-import type { EstimateState } from '../state.ts';
+import type { EstimateState, SubmissionState } from '../state.ts';
 import { MAX_CUSTOMER_NOTE_CHARS } from '@je-solar/domain/contract';
 import {
   Button,
@@ -82,13 +82,18 @@ function EstimateCard({ estimate }: { readonly estimate: Estimate }): ReactNode 
   );
 }
 
-/** Step 6: the preliminary estimate, or the reply promise when there is no number. */
+/**
+ * The last step: the preliminary estimate (or the reply promise when there is no number), an
+ * optional note, and one tap to send. The exact chat message can be opened and read first.
+ */
 export function EstimateStep({
   config,
   progress,
   estimate,
   back,
-  next,
+  submit,
+  submission,
+  chatPreview,
   retry,
   note,
   noteError,
@@ -98,7 +103,10 @@ export function EstimateStep({
   readonly progress: ProgressProps | undefined;
   readonly estimate: EstimateState;
   readonly back: () => void;
-  readonly next: () => void;
+  readonly submit: () => void;
+  readonly submission: SubmissionState;
+  /** The message that will go into the chat; `null` while an answer is invalid. */
+  readonly chatPreview: string | null;
   readonly retry: () => void;
   /** The customer's optional note to the engineer, sent with the answers. */
   readonly note: string;
@@ -132,6 +140,8 @@ export function EstimateStep({
   } else {
     body = <Spinner label="กำลังคำนวณราคาเบื้องต้น…" />;
   }
+  const pending = submission.status === 'pending';
+  const failure = submission.status === 'failed' ? failureText(submission.failure) : null;
   const loading =
     config.estimatorAvailable && (estimate.status === 'loading' || estimate.status === 'idle');
   return (
@@ -139,9 +149,15 @@ export function EstimateStep({
       brandName={config.business.name}
       progress={progress}
       title="ประเมินเบื้องต้น"
-      lead="จากข้อมูลที่คุณตอบ"
+      lead="ตรวจดูแล้วกดส่งได้เลย"
       footer={
-        <StepActions onBack={back} onNext={next} nextLabel="ตรวจสอบข้อมูล" nextDisabled={loading} />
+        <StepActions
+          onBack={back}
+          onNext={submit}
+          nextLabel={pending ? 'กำลังส่ง…' : 'ส่งให้วิศวกร'}
+          nextDisabled={loading}
+          busy={pending}
+        />
       }
     >
       {body}
@@ -153,6 +169,27 @@ export function EstimateStep({
         error={noteError}
         onChange={onNoteChange}
       />
+      {failure === null ? null : (
+        <Notice tone="error" title={failure.title}>
+          <p>{failure.message}</p>
+          <div className="notice__actions">
+            <PhoneLink phone={config.business.phone} />
+          </div>
+        </Notice>
+      )}
+      <p className="fineprint">
+        เมื่อกดส่ง ข้อความสรุปจะเข้าแชต {config.business.name} จากบัญชี LINE ของคุณ
+      </p>
+      {chatPreview === null ? null : (
+        <details className="preview">
+          <summary>ดูข้อความที่จะส่ง</summary>
+          <div className="chat-preview">
+            <div className="chat-preview__bubble" aria-label="ข้อความที่จะส่ง">
+              {chatPreview}
+            </div>
+          </div>
+        </details>
+      )}
     </Screen>
   );
 }

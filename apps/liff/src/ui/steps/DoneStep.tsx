@@ -2,12 +2,13 @@ import { useState, type ReactNode } from 'react';
 import type { SurveyConfig } from '../../domain/survey.ts';
 import type { Delivery } from '../state.ts';
 import { Button, Notice, PhoneLink, Spinner } from '../components/controls.tsx';
+import { PhotoGuide } from '../components/PhotoGuide.tsx';
 import { Screen } from '../components/Layout.tsx';
 
 /**
  * After a 201: the reference code, big, and whether the summary reached the chat. If it did not
  * (outside LINE, or sendMessages failed), the code stays on screen to be saved as a screenshot.
- * A customer who chose to send the bill photo is told to send it in the chat now.
+ * Below it, sample pictures show which photos help the engineer; sending them is optional.
  */
 export function DoneStep({
   config,
@@ -40,7 +41,7 @@ export function DoneStep({
         inClient ? (
           <div className="actions__row">
             <Button onClick={close} wide>
-              {billPhoto ? 'ไปส่งรูปบิลในแชต' : 'กลับไปที่แชต'}
+              ไปส่งรูปในแชต
             </Button>
           </div>
         ) : undefined
@@ -57,16 +58,6 @@ export function DoneStep({
       {delivery === 'sent' ? (
         <Notice tone="success" title="ส่งข้อมูลเข้าแชตแล้ว">
           <p>วิศวกรจะส่งผลประเมินมาในแชตนี้ ภายใน 1 วันทำการ</p>
-        </Notice>
-      ) : null}
-      {billPhoto ? (
-        <Notice tone="info" title="อย่าลืมส่งรูปบิลค่าไฟ">
-          <p>
-            {inClient
-              ? 'กดปุ่มด้านล่างเพื่อกลับไปที่แชต แล้ว'
-              : `เปิดแชต LINE ของ ${config.business.name} แล้ว`}
-            ถ่ายหรือเลือกรูปบิลค่าไฟเดือนล่าสุดส่งมาได้เลย
-          </p>
         </Notice>
       ) : null}
       {delivery === 'not_sent' ? (
@@ -98,6 +89,7 @@ export function DoneStep({
           {copied === 'failed' ? <p className="field-hint">คัดลอกไม่สำเร็จ กรุณาแคปหน้าจอแทน</p> : null}
         </Notice>
       ) : null}
+      <PhotoGuide billPhoto={billPhoto} inClient={inClient} brandName={config.business.name} />
     </Screen>
   );
 }

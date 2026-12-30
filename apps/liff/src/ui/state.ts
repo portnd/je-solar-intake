@@ -44,8 +44,6 @@ export type WizardAction =
   | { readonly type: 'update'; readonly patch: Partial<SurveyDraft> }
   | { readonly type: 'next' }
   | { readonly type: 'back' }
-  /** Jump back to an earlier step to change an answer (from the confirm screen). */
-  | { readonly type: 'goto'; readonly step: Step }
   | {
       readonly type: 'reject';
       readonly field: FieldKey;
@@ -108,11 +106,6 @@ export function wizardReducer(state: WizardState, action: WizardAction): WizardS
       const index = STEPS.indexOf(state.step);
       return { ...state, step: STEPS[Math.max(0, index - 1)] ?? 'consent', errors: {} };
     }
-    case 'goto':
-      if (state.submission.status === 'pending' || state.submission.status === 'done') return state;
-      return STEPS.indexOf(action.step) <= STEPS.indexOf(state.step)
-        ? { ...state, step: action.step, errors: {} }
-        : state;
     case 'reject':
       return {
         ...state,
