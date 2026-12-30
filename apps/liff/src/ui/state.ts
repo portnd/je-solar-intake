@@ -19,8 +19,7 @@ export type EstimateState =
   | { readonly status: 'ready'; readonly key: string; readonly result: EstimateResult }
   | { readonly status: 'failed'; readonly key: string; readonly failure: ApiFailure };
 
-/** `sent_with_card`: the card with the camera buttons reached the chat after the summary. */
-export type Delivery = 'sending' | 'sent' | 'sent_with_card' | 'not_sent';
+export type Delivery = 'sending' | 'sent' | 'not_sent';
 
 export type SubmissionState =
   | { readonly status: 'idle' }

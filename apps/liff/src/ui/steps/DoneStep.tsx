@@ -56,7 +56,7 @@ export function DoneStep({
         <p className="reference__hint">ใช้รหัสนี้เมื่อติดต่อวิศวกร</p>
       </div>
       {delivery === 'sending' ? <Spinner label="กำลังส่งข้อมูลเข้าแชต…" /> : null}
-      {delivery === 'sent' || delivery === 'sent_with_card' ? (
+      {delivery === 'sent' ? (
         <Notice tone="success" title="ส่งข้อมูลเข้าแชตแล้ว">
           <p>วิศวกรจะส่งผลประเมินมาในแชตนี้ ภายใน 1 วันทำการ</p>
         </Notice>
@@ -90,11 +90,7 @@ export function DoneStep({
           {copied === 'failed' ? <p className="field-hint">คัดลอกไม่สำเร็จ กรุณาแคปหน้าจอแทน</p> : null}
         </Notice>
       ) : null}
-      <PhotoGuide
-        billPhoto={billPhoto}
-        way={inClient ? delivery : 'outside'}
-        brandName={config.business.name}
-      />
+      <PhotoGuide billPhoto={billPhoto} inClient={inClient} brandName={config.business.name} />
     </Screen>
   );
 }
